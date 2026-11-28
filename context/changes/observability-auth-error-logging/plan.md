@@ -357,31 +357,31 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkami
 
 #### Automated
 
-- [x] 1.1 Nowe przypadki w `tests/unit/auth-error-logging.test.ts` są czerwone przed zmianą w kodzie
-- [x] 1.2 Te same przypadki zielone po zmianie: `npm run test:unit`
-- [x] 1.3 `npm run lint` (bez nowych ostrzeżeń `no-console` poza `src/lib/log.ts`)
-- [x] 1.4 `npm run lint:db-access`
-- [x] 1.5 Istniejące testy zielone na lokalnym stosie: `npm test`
-- [x] 1.6 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http`
+- [x] 1.1 Nowe przypadki w `tests/unit/auth-error-logging.test.ts` są czerwone przed zmianą w kodzie — 5d76e90
+- [x] 1.2 Te same przypadki zielone po zmianie: `npm run test:unit` — 5d76e90
+- [x] 1.3 `npm run lint` (bez nowych ostrzeżeń `no-console` poza `src/lib/log.ts`) — 5d76e90
+- [x] 1.4 `npm run lint:db-access` — 5d76e90
+- [x] 1.5 Istniejące testy zielone na lokalnym stosie: `npm test` — 5d76e90
+- [x] 1.6 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http` — 5d76e90
 
 #### Manual
 
-- [x] 1.7 Awaria GoTrue przy `/ingredients`: komunikat na stronie logowania i jedna linia `[auth] getUser failed` bez e-maila
+- [x] 1.7 Awaria GoTrue przy `/ingredients`: komunikat na stronie logowania i jedna linia `[auth] getUser failed` bez e-maila — 5d76e90
 
 ### Phase 2: Sign-in, sign-up, sign-out
 
 #### Automated
 
-- [ ] 2.1 Nowe przypadki czerwone przed zmianą
-- [ ] 2.2 Zielone po zmianie: `npm run test:unit`
-- [ ] 2.3 `npm run lint` (bez `console.*` i `eslint-disable no-console` w `src/pages/api/auth/`)
-- [ ] 2.4 `npm test`
-- [ ] 2.5 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http`
-- [ ] 2.6 Smoke zielony przy działającym `npm run dev`
+- [x] 2.1 Nowe przypadki czerwone przed zmianą
+- [x] 2.2 Zielone po zmianie: `npm run test:unit`
+- [x] 2.3 `npm run lint` (bez `console.*` i `eslint-disable no-console` w `src/pages/api/auth/`)
+- [x] 2.4 `npm test`
+- [x] 2.5 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http`
+- [x] 2.6 Smoke zielony przy działającym `npm run dev`
 
 #### Manual
 
-- [ ] 2.7 Złe hasło: polski komunikat bez logu; logowanie przy awarii: komunikat awarii i jedna linia `[auth] signIn failed` bez e-maila
+- [x] 2.7 Złe hasło: polski komunikat bez logu; logowanie przy awarii: komunikat awarii i jedna linia `[auth] signIn failed` bez e-maila
 
 ### Phase 3: Dowód na prawdziwym stosie i dokumentacja
 

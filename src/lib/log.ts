@@ -3,10 +3,11 @@
 // Every field a responder needs is in the message text: Workers Logs shows an Error's name, message and stack, and
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
 // Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
-// GoTrue errors reach these functions).
+// GoTrue errors reach these functions), "[form]" for a POST body that is not form data.
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
-// outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages
-// (logAuthError) are console.error; rate limits and dead sessions (logAuthExpected) are console.warn.
+// outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
+// failed sign-outs (logAuthError) are console.error; rate limits and dead sessions (logAuthExpected) are
+// console.warn. A body that is not form data (logBadForm) is console.warn.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -112,4 +113,13 @@ export function logAuthExpected(step: AuthStep, outcome: AuthExpectedOutcome, er
   console.warn(
     `[auth] ${step}: ${outcome} name=${name} status=${status ?? "none"} code=${code ?? "none"} path=${path}`,
   );
+}
+
+/**
+ * One warning line for a POST whose body is not form data (JSON, empty, no Content-Type):
+ * `[form] POST <route>: body is not form data (Content-Type: …)`. `route` is the API route the form posts to.
+ * Only the Content-Type is logged, never the body: it may carry a password or other user data.
+ */
+export function logBadForm(route: string, contentType: string, cause: unknown): void {
+  console.warn(new Error(`[form] POST ${route}: body is not form data (Content-Type: ${contentType})`, { cause }));
 }

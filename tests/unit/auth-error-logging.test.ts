@@ -1,12 +1,17 @@
-// Log contract for GoTrue errors when the middleware reads the user (src/lib/auth.ts readUser through src/lib/log.ts).
-// Risk: an outage (status 0, 5xx), a dead session and an anonymous request all end as `user = null` with no log, so a
-// signed-in user is sent to /auth/signin without a word and the responder sees only 302s (audit
+// Log contract for GoTrue errors in the middleware and the auth endpoints (src/lib/auth.ts readUser and
+// reportAuthError through src/lib/log.ts).
+// Risk, middleware: an outage (status 0, 5xx), a dead session and an anonymous request all end as `user = null` with
+// no log, so a signed-in user is sent to /auth/signin without a word and the responder sees only 302s (audit
 // context/audits/observability/2026-11-26_auth-writes-lookup.md §5 Auth A1, A5, A7; follow-up F6 part 2 in
 // context/archive/2026-11-21-testing-validation-and-gates/follow-ups/review-fixes.md).
-// Oracle: the decisions of context/changes/observability-auth-error-logging/plan.md ("plan" below; kinds table :68-71,
-// line format :79 and :120-121, path only :81, Phase 1 cases :99-108) and the audit's §5 Auth (anonymous traffic is
-// noise, never log it). Every row names its source. Expected values are literals (step, kind, class name, status,
-// code, path), never built by the code under test.
+// Risk, endpoints: sign-in and sign-up put GoTrue's English `error.message` ("Invalid login credentials", "HTTP 503",
+// "fetch failed") into ?error= and log nothing, so an outage looks like a typo to the user and like nothing to the
+// responder; sign-out ignores the result of signOut() (audit §5 Auth A2, A3, A4).
+// Oracle: the decisions of context/changes/observability-auth-error-logging/plan.md ("plan" below; kinds table :68-73,
+// line format :79 and :120-121, path only :81, Phase 1 cases :99-108, Phase 2 cases :180-185, the message table
+// :197-208, the endpoint paths :222) and the audit's §5 Auth (anonymous traffic is noise, never log it). Every row
+// names its source. Expected values are literals (step, kind, class name, status, code, path, the Polish message),
+// never built by the code under test.
 // Lines are counted per level among our "[auth]" lines only. auth-js writes its own raw line when a session refresh
 // fails (GoTrueClient.js:3654-3689, _emitInitialSession, wired by supabase-js _listenForAuthEvents in every client,
 // createServerClient included); there is no option to turn it off. Plan "Current State Analysis" (:21) was corrected
@@ -18,16 +23,17 @@
 // source (node_modules/@supabase/auth-js/dist/module/lib/fetch.js, lib/errors.js, GoTrueClient.js); they are not
 // confirmed against the real stack by this file.
 // Stack-free: nothing here imports tests/harness/.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type AuthError, createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
-import { readUser } from "@/lib/auth";
+import { readUser, reportAuthError } from "@/lib/auth";
 
 const USER_ID = "99999999-9999-4999-8999-999999999999";
 const PATH = "/ingredients";
 
 // User data and credentials from the fixture: must never appear in any console call, the library's included
-// (plan :33, :56, :108).
+// (plan :33, :56, :108, :185). The sign-in and sign-up requests send EMAIL and PASSWORD in their body.
 const EMAIL = "ala.kowalska@example.test";
+const PASSWORD = "Fixture-Haslo-7319";
 const ACCESS_TOKEN = "fixture-access-token-4f1c9a";
 const REFRESH_TOKEN = "fixture-refresh-token-8d27be";
 
@@ -66,11 +72,11 @@ type Reply = () => Promise<Response>;
 type Routes = Partial<Record<string, Reply>>;
 
 // A GoTrue error body as GoTrue sends it since API version 2024-01-01: auth-js reads `code` only with this header
-// (fetch.js:46-56).
-function gotrue(status: number, code: string, message: string): Reply {
+// (fetch.js:46-56). `code: null` leaves the code out of the body.
+function gotrue(status: number, code: string | null, message: string): Reply {
   return () =>
     Promise.resolve(
-      new Response(JSON.stringify({ code, message }), {
+      new Response(JSON.stringify(code === null ? { message } : { code, message }), {
         status,
         headers: { "content-type": "application/json", "X-Supabase-Api-Version": "2024-01-01" },
       }),
@@ -265,10 +271,11 @@ function everything(args: unknown[]): string {
 }
 
 function expectNoUserDataInAnyCall(): void {
-  // plan :108 (no e-mail or token from the fixture) and :81 (path only, never a header such as the Cookie).
+  // plan :108 and :185 (no e-mail, password or token from the fixture) and :81 (path only, never a header such as the
+  // Cookie).
   for (const args of [...calls("error"), ...calls("warn")]) {
     const text = everything(args);
-    for (const secret of [EMAIL, ACCESS_TOKEN, REFRESH_TOKEN, "theme=light"]) {
+    for (const secret of [EMAIL, PASSWORD, ACCESS_TOKEN, REFRESH_TOKEN, "theme=light"]) {
       expect(text).not.toContain(secret.toLowerCase());
     }
   }
@@ -443,5 +450,256 @@ describe("rate limit is a warning", () => {
     expect(libraryLines()).toEqual([
       { level: "error", argCount: 1, name: "AuthApiError", status: 429, code: "over_request_rate_limit" },
     ]);
+  });
+});
+
+// --- Phase 2: sign-in, sign-up and sign-out through reportAuthError (plan :180-185, :193-208) ---
+
+// The messages of the plan's table, copied as literals (plan :197-207).
+const OUTAGE_MESSAGE = "Usługa logowania jest chwilowo niedostępna. Spróbuj za chwilę.";
+const TOO_MANY_ATTEMPTS = "Zbyt wiele prób. Spróbuj ponownie za kilka minut.";
+
+type FormStep = "signIn" | "signUp";
+
+// The GoTrue route of each step (GoTrueClient.js:931 POST /token?grant_type=password, :742 POST /signup; the fake
+// fetch keys by pathname) and the endpoint path that goes to the line (plan :81, :222).
+const ROUTE: Record<FormStep, string> = { signIn: "POST /auth/v1/token", signUp: "POST /auth/v1/signup" };
+const ENDPOINT: Record<FormStep, string> = { signIn: "/api/auth/signin", signUp: "/api/auth/signup" };
+
+// A non-JSON error body with a status outside fetch.js NETWORK_ERROR_CODES (a proxy's page): auth-js cannot parse it
+// and throws AuthUnknownError without a status (fetch.js:31-39, errors.js:66-71).
+const htmlPage =
+  (status: number): Reply =>
+  () =>
+    Promise.resolve(
+      new Response("<html><body>I'm a teapot</body></html>", { status, headers: { "content-type": "text/html" } }),
+    );
+
+// The error a call returned; a call that unexpectedly succeeded fails the test here.
+function gotError(error: AuthError | null): AuthError {
+  if (!error) throw new Error("expected a GoTrue error, the call succeeded");
+  return error;
+}
+
+// Let the client settle after the call, as read() does, so a late library line would still be caught.
+function settle(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+// An anonymous client (as on the sign-in and sign-up pages) sends the fixture credentials to GoTrue; the error goes
+// through reportAuthError under the endpoint path, as the endpoint will do it. No session, no refresh.
+async function attempt(step: FormStep, reply: Reply): Promise<string> {
+  const client = clientWith(null, { [ROUTE[step]]: reply });
+  const credentials = { email: EMAIL, password: PASSWORD };
+  const { error } =
+    step === "signIn" ? await client.auth.signInWithPassword(credentials) : await client.auth.signUp(credentials);
+  await settle();
+  // One request: sign-in and sign-up are not retried (plan :19).
+  expect(requests).toEqual([ROUTE[step]]);
+  return reportAuthError(step, gotError(error), ENDPOINT[step]);
+}
+
+describe("sign-in and sign-up outage is an error line", () => {
+  // plan :180, :183 and :68 (status 0, >= 500 or no status → one console.error with the cut message, plan :79 and
+  // :120), :197 (the outage message).
+  it.each<[label: string, step: FormStep, reply: Reply, start: string, end: string]>([
+    // plan :180 fetch rejects → AuthRetryableFetchError status 0 (fetch.js:120)
+    [
+      "sign-in, fetch rejects",
+      "signIn",
+      networkDown,
+      '[auth] signIn failed: name=AuthRetryableFetchError status=0 code=none message="fetch failed"',
+      " path=/api/auth/signin",
+    ],
+    // plan :180 503 → AuthRetryableFetchError with that status and no code (fetch.js:41-43)
+    [
+      "sign-in, POST /auth/v1/token answers 503",
+      "signIn",
+      gotrue(503, "unexpected_failure", "upstream unavailable"),
+      '[auth] signIn failed: name=AuthRetryableFetchError status=503 code=none message="upstream unavailable"',
+      " path=/api/auth/signin",
+    ],
+    // plan :180 418 with an HTML body → AuthUnknownError, status=none (fetch.js:39); the message is the JSON parser's
+    // own text, so only its start is fixed here
+    [
+      "sign-in, POST /auth/v1/token answers 418 with an HTML body",
+      "signIn",
+      htmlPage(418),
+      "[auth] signIn failed: name=AuthUnknownError status=none code=none message=",
+      " path=/api/auth/signin",
+    ],
+    // plan :183 500 from a failed confirmation e-mail: the code is dropped for every 5xx (fetch.js:41-43)
+    [
+      "sign-up, POST /auth/v1/signup answers 500 unexpected_failure",
+      "signUp",
+      gotrue(500, "unexpected_failure", "Error sending confirmation email"),
+      '[auth] signUp failed: name=AuthRetryableFetchError status=500 code=none message="Error sending confirmation email"',
+      " path=/api/auth/signup",
+    ],
+  ])("%s: the outage message, one console.error", async (_label, step, reply, start, end) => {
+    const message = await attempt(step, reply);
+
+    expect(message).toBe(OUTAGE_MESSAGE);
+    const line = onlyErrorLine();
+    expect(line.message.startsWith(start)).toBe(true);
+    expect(line.message.endsWith(end)).toBe(true);
+    // The socket error is the TypeError's cause, never its message: not in the line.
+    expect(everything(errorSpy.mock.calls[0] as unknown[])).not.toContain("econnrefused");
+    // No refresh, so no line from the library.
+    expect(libraryLines()).toEqual([]);
+  });
+});
+
+describe("sign-in and sign-up rate limit is a warning", () => {
+  // plan :182, :183 and :69 (429 → one console.warn "[auth] <step>: rate_limited …", never the message).
+  it.each<[label: string, step: FormStep, reply: Reply, text: string, warn: string]>([
+    // plan :182 and :198 over_request_rate_limit
+    [
+      "sign-in, 429 over_request_rate_limit",
+      "signIn",
+      gotrue(429, "over_request_rate_limit", "Request rate limit reached"),
+      "Zbyt wiele prób. Spróbuj ponownie za kilka minut.",
+      "[auth] signIn: rate_limited name=AuthApiError status=429 code=over_request_rate_limit path=/api/auth/signin",
+    ],
+    // plan :183 and :199 over_email_send_rate_limit
+    [
+      "sign-up, 429 over_email_send_rate_limit",
+      "signUp",
+      gotrue(429, "over_email_send_rate_limit", `Email rate limit exceeded for ${EMAIL}`),
+      "Wysłano zbyt wiele wiadomości e-mail. Spróbuj ponownie za kilka minut.",
+      "[auth] signUp: rate_limited name=AuthApiError status=429 code=over_email_send_rate_limit path=/api/auth/signup",
+    ],
+    // plan :200 429 without a code
+    [
+      "sign-in, 429 without a code",
+      "signIn",
+      gotrue(429, null, "Too many requests"),
+      TOO_MANY_ATTEMPTS,
+      "[auth] signIn: rate_limited name=AuthApiError status=429 code=none path=/api/auth/signin",
+    ],
+  ])("%s: the rate-limit message, one console.warn", async (_label, step, reply, text, warn) => {
+    const message = await attempt(step, reply);
+
+    expect(message).toBe(text);
+    const line = onlyWarnLine();
+    expect(line.message).toBe(warn);
+    expect(libraryLines()).toEqual([]);
+  });
+});
+
+describe("expected sign-in and sign-up errors log nothing", () => {
+  // plan :181, :183 and :72 (rejected: any other error of signIn/signUp logs nothing), :55 (expected user errors are
+  // not logged); the message is the table's (plan :201-207).
+  it.each<[label: string, step: FormStep, reply: Reply, text: string]>([
+    // plan :181 and :201 invalid_credentials
+    [
+      "sign-in, 400 invalid_credentials",
+      "signIn",
+      gotrue(400, "invalid_credentials", "Invalid login credentials"),
+      "Nieprawidłowy e-mail lub hasło.",
+    ],
+    // plan :183 and :202 email_not_confirmed (sign-in)
+    [
+      "sign-in, 400 email_not_confirmed",
+      "signIn",
+      gotrue(400, "email_not_confirmed", "Email not confirmed"),
+      "Adres e-mail nie jest jeszcze potwierdzony. Kliknij link z wiadomości.",
+    ],
+    // plan :206 another code, sign-in
+    [
+      "sign-in, 400 validation_failed",
+      "signIn",
+      gotrue(400, "validation_failed", "Unsupported grant type"),
+      "Nie udało się zalogować. Spróbuj ponownie.",
+    ],
+    // plan :183 and :203 user_already_exists
+    [
+      "sign-up, 422 user_already_exists",
+      "signUp",
+      gotrue(422, "user_already_exists", "User already registered"),
+      "Konto z tym adresem e-mail już istnieje.",
+    ],
+    // plan :203 email_exists
+    [
+      "sign-up, 422 email_exists",
+      "signUp",
+      gotrue(422, "email_exists", `A user with the e-mail ${EMAIL} has already been registered`),
+      "Konto z tym adresem e-mail już istnieje.",
+    ],
+    // plan :183 and :204 weak_password (AuthWeakPasswordError, fetch.js:69-70)
+    [
+      "sign-up, 422 weak_password",
+      "signUp",
+      gotrue(422, "weak_password", "Password should be at least 6 characters."),
+      "Hasło jest za słabe. Wybierz dłuższe albo trudniejsze hasło.",
+    ],
+    // plan :183 and :205 email_address_invalid, GoTrue quotes the e-mail in the message (plan :22)
+    [
+      "sign-up, 400 email_address_invalid",
+      "signUp",
+      gotrue(400, "email_address_invalid", `Email address "${EMAIL}" is invalid`),
+      "Podaj poprawny adres e-mail.",
+    ],
+    // plan :183 and :207 an unknown 4xx code, sign-up
+    [
+      "sign-up, 403 signup_disabled",
+      "signUp",
+      gotrue(403, "signup_disabled", "Signups not allowed for this instance"),
+      "Nie udało się utworzyć konta. Spróbuj ponownie.",
+    ],
+  ])("%s: the table's message, no log", async (_label, step, reply, text) => {
+    const message = await attempt(step, reply);
+
+    expect(message).toBe(text);
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign-out", () => {
+  // A stored valid session (no refresh): signOut() POSTs /auth/v1/logout?scope=global with its access token
+  // (GoTrueAdminApi.js:70; the fake fetch keys by pathname).
+  async function signOut(reply: Reply): Promise<AuthError | null> {
+    const client = clientWith(VALID(), { "POST /auth/v1/logout": reply });
+    const { error } = await client.auth.signOut();
+    await settle();
+    expect(requests).toEqual(["POST /auth/v1/logout"]);
+    return error;
+  }
+
+  // plan :184 and :68 (503 from /logout → the error is returned, GoTrueClient.js:3431-3441; an outage in any step is
+  // one console.error with the message).
+  it("POST /auth/v1/logout answers 503: one console.error", async () => {
+    const error = await signOut(gotrue(503, "unexpected_failure", "upstream unavailable"));
+
+    // plan :208: the returned text is not used by the endpoint, so it is not checked here.
+    reportAuthError("signOut", gotError(error), "/api/auth/signout");
+    const line = onlyErrorLine();
+    expect(line.message).toBe(
+      '[auth] signOut failed: name=AuthRetryableFetchError status=503 code=none message="upstream unavailable" path=/api/auth/signout',
+    );
+    expect(libraryLines()).toEqual([]);
+  });
+
+  // plan :73 (rejected sign-out: one console.error without the message, which can quote the e-mail).
+  it("POST /auth/v1/logout answers 400: one console.error without the message", async () => {
+    const error = await signOut(gotrue(400, "validation_failed", `Cannot sign out ${EMAIL}`));
+
+    reportAuthError("signOut", gotError(error), "/api/auth/signout");
+    const line = onlyErrorLine();
+    expect(line.message).toBe(
+      "[auth] signOut failed: name=AuthApiError status=400 code=validation_failed path=/api/auth/signout",
+    );
+    expect(libraryLines()).toEqual([]);
+  });
+
+  // plan :184 and :73 (auth-js treats 401/403/404 from /logout as success, GoTrueClient.js:3433-3437: no error, so
+  // the endpoint has nothing to report and nothing is logged).
+  it("POST /auth/v1/logout answers 401: no error, no log", async () => {
+    const error = await signOut(gotrue(401, "bad_jwt", "invalid JWT: unable to parse or verify signature"));
+
+    expect(error).toBeNull();
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 });
