@@ -2,12 +2,16 @@
 // the app, so this module is the one place in src/lib/ that calls console.* and the one that knows the line format.
 // Every field a responder needs is in the message text: Workers Logs shows an Error's name, message and stack, and
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
+// Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
+// GoTrue errors reach these functions), "[form]" for a POST body that is not form data.
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
-// outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. Every line starts
-// with "[db]".
-// Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails.
+// outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
+// failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
+// the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) is console.warn.
+// Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
+// passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
-import type { PostgrestError } from "@supabase/supabase-js";
+import type { AuthError, PostgrestError } from "@supabase/supabase-js";
 
 /** Uuids of the entities an operation was about (ingredientId, categoryId, substituteId…). Never names or text. */
 export type LogIds = Record<string, string>;
@@ -67,4 +71,55 @@ export type ExpectedOutcome = "not_found" | "invalid_category" | "saved_without_
 /** One warning line for an expected outcome: `[db] <op>: <outcome>[ <id>=…]`. */
 export function logExpected(op: string, outcome: ExpectedOutcome, ids: LogIds = {}): void {
   console.warn(`[db] ${op}: ${outcome}${idsText(ids)}`);
+}
+
+/** The GoTrue call a line is about: the middleware's user lookup and the three auth endpoints. */
+export type AuthStep = "getUser" | "signIn" | "signUp" | "signOut";
+
+/** An expected GoTrue outcome that is still worth a trace (src/lib/auth.ts classifyAuthError). */
+export type AuthExpectedOutcome = "rate_limited" | "session_dead" | "rejected_unknown";
+
+/**
+ * One error line for a failed GoTrue call:
+ * `[auth] <step> failed: name=… status=… code=…[ message=…] path=…`.
+ * `status` is "none" when auth-js gives none (AuthUnknownError), `code` is "none" when GoTrue sent none (every
+ * 5xx and status 0). `message` is added only when the caller asks for it (`withMessage`, for outages: the server's
+ * text or the status text, no user data); a 4xx message can quote the e-mail, so it is never logged by default.
+ * `path` is a pathname or a fixed route, never a query string.
+ */
+export function logAuthError(
+  step: AuthStep,
+  error: AuthError,
+  path: string,
+  options: { withMessage?: boolean } = {},
+): void {
+  const { name, status, code } = error;
+  const message = options.withMessage ? cut(error.message) : undefined;
+  const text =
+    `[auth] ${step} failed: name=${name} status=${status ?? "none"} code=${code ?? "none"}` +
+    (message !== undefined ? ` message=${JSON.stringify(message)}` : "") +
+    ` path=${path}`;
+  const cause =
+    message !== undefined ? { step, name, status, code, message, path } : { step, name, status, code, path };
+  console.error(new Error(text, { cause }));
+}
+
+/**
+ * One warning line for an expected GoTrue outcome:
+ * `[auth] <step>: <outcome> name=… status=… code=… path=…`. Never the message.
+ */
+export function logAuthExpected(step: AuthStep, outcome: AuthExpectedOutcome, error: AuthError, path: string): void {
+  const { name, status, code } = error;
+  console.warn(
+    `[auth] ${step}: ${outcome} name=${name} status=${status ?? "none"} code=${code ?? "none"} path=${path}`,
+  );
+}
+
+/**
+ * One warning line for a POST whose body is not form data (JSON, empty, no Content-Type):
+ * `[form] POST <route>: body is not form data (Content-Type: …)`. `route` is the API route the form posts to.
+ * Only the Content-Type is logged, never the body: it may carry a password or other user data.
+ */
+export function logBadForm(route: string, contentType: string, cause: unknown): void {
+  console.warn(new Error(`[form] POST ${route}: body is not form data (Content-Type: ${contentType})`, { cause }));
 }

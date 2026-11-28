@@ -1,8 +1,12 @@
 import type { APIRoute } from "astro";
+import { reportAuthError } from "@/lib/auth";
 import { readCredentials } from "@/lib/auth-fields";
+import { logBadForm } from "@/lib/log";
 import { createClient } from "@/lib/supabase";
 
 const FORM_PAGE = "/auth/signup";
+// The route this endpoint answers, as it goes to the log (never the query).
+const ROUTE = "/api/auth/signup";
 
 export const POST: APIRoute = async (context) => {
   let form: FormData;
@@ -11,9 +15,7 @@ export const POST: APIRoute = async (context) => {
   } catch (cause) {
     // Non-form body (JSON, empty, no Content-Type) would otherwise surface as an unhandled 500. Logged with the
     // Content-Type only, never the body: it may carry the password.
-    const contentType = context.request.headers.get("content-type") ?? "none";
-    // eslint-disable-next-line no-console -- no logger in the app yet; the failure must stay visible in the logs.
-    console.warn(new Error(`POST ${FORM_PAGE}: body is not form data (Content-Type: ${contentType})`, { cause }));
+    logBadForm(ROUTE, context.request.headers.get("content-type") ?? "none", cause);
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent("Nieprawidłowe dane formularza.")}`);
   }
   // The confirmation is checked here too: SignUpForm.tsx checks it only with JS.
@@ -29,7 +31,8 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.auth.signUp(credentials);
 
   if (error) {
-    return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent(error.message)}`);
+    // Logged by kind and turned into a Polish message; GoTrue's own message is never shown or logged.
+    return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent(reportAuthError("signUp", error, ROUTE))}`);
   }
 
   return context.redirect("/auth/confirm-email");
