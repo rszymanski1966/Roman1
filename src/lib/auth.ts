@@ -1,7 +1,7 @@
 // GoTrue errors for the middleware and the auth endpoints. This module is the one place that turns a GoTrue error
 // into a kind of outcome, a log line (through src/lib/log.ts) and a message for the user; callers never read
 // `error.message`. No Astro imports, so the unit project can test it with a real supabase-js client.
-// Kinds (context/changes/observability-auth-error-logging/plan.md, Implementation Approach):
+// Kinds (context/archive/2026-11-27-observability-auth-error-logging/plan.md, Implementation Approach):
 // - outage: status 0 (fetch rejected), >= 500, or no status at all (AuthUnknownError) → console.error;
 // - rate_limited: status 429 → console.warn;
 // - session_dead (getUser only): any other error, and a missing session while the request carries a session
