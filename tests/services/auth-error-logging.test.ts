@@ -9,7 +9,7 @@
 // GET /auth/v1/user. It does not confirm an outage (status 0), a 429 or a 5xx: those unit cases rest on the auth-js
 // source only (node_modules/@supabase/auth-js/dist/module/lib/fetch.js).
 // Oracle, independent of the unit fixtures: GoTrue's own answers and the decisions of
-// context/changes/observability-auth-error-logging/plan.md ("plan" below: kinds table :68-73, `bad_jwt` from /user is
+// context/archive/2026-11-27-observability-auth-error-logging/plan.md ("plan" below: kinds table :68-73, `bad_jwt` from /user is
 // an AuthApiError :18, the line format :121, the message table :201, no e-mail in any line :33, this file's contract
 // :261-263). Expected values are literals, never built by the code under test.
 // GoTrue requests: two (plan :263; `sign_in_sign_ups` limit, test-plan §6.6 Phase 2). Only the sign-in counts against

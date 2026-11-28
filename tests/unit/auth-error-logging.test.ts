@@ -7,7 +7,7 @@
 // Risk, endpoints: sign-in and sign-up put GoTrue's English `error.message` ("Invalid login credentials", "HTTP 503",
 // "fetch failed") into ?error= and log nothing, so an outage looks like a typo to the user and like nothing to the
 // responder; sign-out ignores the result of signOut() (audit §5 Auth A2, A3, A4).
-// Oracle: the decisions of context/changes/observability-auth-error-logging/plan.md ("plan" below; kinds table :68-73,
+// Oracle: the decisions of context/archive/2026-11-27-observability-auth-error-logging/plan.md ("plan" below; kinds table :68-73,
 // line format :79 and :120-121, path only :81, Phase 1 cases :99-108, Phase 2 cases :180-185, the message table
 // :197-208, the endpoint paths :222) and the audit's §5 Auth (anonymous traffic is noise, never log it). Every row
 // names its source. Expected values are literals (step, kind, class name, status, code, path, the Polish message),
@@ -694,7 +694,7 @@ describe("expected sign-in and sign-up errors log nothing", () => {
 });
 
 describe("unknown sign-in and sign-up errors are a warning", () => {
-  // impl-review F2 (context/changes/observability-auth-error-logging/reviews/impl-review.md, plan addendum): a 4xx
+  // impl-review F2 (context/archive/2026-11-27-observability-auth-error-logging/reviews/impl-review.md, plan addendum): a 4xx
   // whose code is not in the message table (plan :201-205) can be a configuration fault (sign-ups switched off,
   // provider disabled), not a user error. The user gets the fallback (plan :206-207); the operator gets one warning
   // with name, status, code and path, never the message (it can quote the e-mail, plan :22).
@@ -770,7 +770,7 @@ describe("sign-out", () => {
     expect(libraryLines()).toEqual([]);
   });
 
-  // impl-review F1 (context/changes/observability-auth-error-logging/reviews/impl-review.md) and plan :70: an expired
+  // impl-review F1 (context/archive/2026-11-27-observability-auth-error-logging/reviews/impl-review.md) and plan :70: an expired
   // session whose refresh GoTrue rejects. signOut() refreshes first; auth-js drops the session and returns the refresh
   // error (GoTrueClient.js:3425-3427), so the user is signed out: a dead session, one warning, not an error line.
   it.each([
