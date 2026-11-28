@@ -387,14 +387,14 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkami
 
 #### Automated
 
-- [x] 3.1 Nowy test services zielony: `npx vitest run --project services tests/services/auth-error-logging.test.ts`
-- [x] 3.2 Pełny przebieg na lokalnym stosie: `npm test`
-- [x] 3.3 Nowy test HTTP zielony przy działającym `npm run dev`: `npm run test:http`
-- [x] 3.4 `npm run test:unit`
-- [x] 3.5 `npm run lint`
-- [x] 3.6 `npx prettier --check context/foundation/test-plan.md`
+- [x] 3.1 Nowy test services zielony: `npx vitest run --project services tests/services/auth-error-logging.test.ts` — 821f53b
+- [x] 3.2 Pełny przebieg na lokalnym stosie: `npm test` — 821f53b
+- [x] 3.3 Nowy test HTTP zielony przy działającym `npm run dev`: `npm run test:http` — 821f53b
+- [x] 3.4 `npm run test:unit` — 821f53b
+- [x] 3.5 `npm run lint` — 821f53b
+- [x] 3.6 `npx prettier --check context/foundation/test-plan.md` — 821f53b
 
 #### Manual
 
-- [x] 3.7 Wyjątek w §6.1 jest wąski i wskazuje pliki referencyjne obu kontraktów
-- [x] 3.8 Linie w `CLAUDE.md` (Auth flow) są jedyną zmianą tego pliku w commicie
+- [x] 3.7 Wyjątek w §6.1 jest wąski i wskazuje pliki referencyjne obu kontraktów — 821f53b
+- [x] 3.8 Linie w `CLAUDE.md` (Auth flow) są jedyną zmianą tego pliku w commicie — 821f53b
