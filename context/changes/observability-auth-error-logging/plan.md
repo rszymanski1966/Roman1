@@ -372,29 +372,29 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkami
 
 #### Automated
 
-- [x] 2.1 Nowe przypadki czerwone przed zmianą
-- [x] 2.2 Zielone po zmianie: `npm run test:unit`
-- [x] 2.3 `npm run lint` (bez `console.*` i `eslint-disable no-console` w `src/pages/api/auth/`)
-- [x] 2.4 `npm test`
-- [x] 2.5 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http`
-- [x] 2.6 Smoke zielony przy działającym `npm run dev`
+- [x] 2.1 Nowe przypadki czerwone przed zmianą — 6af3eff
+- [x] 2.2 Zielone po zmianie: `npm run test:unit` — 6af3eff
+- [x] 2.3 `npm run lint` (bez `console.*` i `eslint-disable no-console` w `src/pages/api/auth/`) — 6af3eff
+- [x] 2.4 `npm test` — 6af3eff
+- [x] 2.5 Testy HTTP zielone przy działającym `npm run dev`: `npm run test:http` — 6af3eff
+- [x] 2.6 Smoke zielony przy działającym `npm run dev` — 6af3eff
 
 #### Manual
 
-- [x] 2.7 Złe hasło: polski komunikat bez logu; logowanie przy awarii: komunikat awarii i jedna linia `[auth] signIn failed` bez e-maila
+- [x] 2.7 Złe hasło: polski komunikat bez logu; logowanie przy awarii: komunikat awarii i jedna linia `[auth] signIn failed` bez e-maila — 6af3eff
 
 ### Phase 3: Dowód na prawdziwym stosie i dokumentacja
 
 #### Automated
 
-- [ ] 3.1 Nowy test services zielony: `npx vitest run --project services tests/services/auth-error-logging.test.ts`
-- [ ] 3.2 Pełny przebieg na lokalnym stosie: `npm test`
-- [ ] 3.3 Nowy test HTTP zielony przy działającym `npm run dev`: `npm run test:http`
-- [ ] 3.4 `npm run test:unit`
-- [ ] 3.5 `npm run lint`
-- [ ] 3.6 `npx prettier --check context/foundation/test-plan.md`
+- [x] 3.1 Nowy test services zielony: `npx vitest run --project services tests/services/auth-error-logging.test.ts`
+- [x] 3.2 Pełny przebieg na lokalnym stosie: `npm test`
+- [x] 3.3 Nowy test HTTP zielony przy działającym `npm run dev`: `npm run test:http`
+- [x] 3.4 `npm run test:unit`
+- [x] 3.5 `npm run lint`
+- [x] 3.6 `npx prettier --check context/foundation/test-plan.md`
 
 #### Manual
 
-- [ ] 3.7 Wyjątek w §6.1 jest wąski i wskazuje pliki referencyjne obu kontraktów
-- [ ] 3.8 Linie w `CLAUDE.md` (Auth flow) są jedyną zmianą tego pliku w commicie
+- [x] 3.7 Wyjątek w §6.1 jest wąski i wskazuje pliki referencyjne obu kontraktów
+- [x] 3.8 Linie w `CLAUDE.md` (Auth flow) są jedyną zmianą tego pliku w commicie
