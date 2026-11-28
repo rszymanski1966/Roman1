@@ -25,7 +25,8 @@
 // Stack-free: nothing here imports tests/harness/.
 import { type AuthError, createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
-import { readUser, reportAuthError } from "@/lib/auth";
+import { authCookieName, readUser, reportAuthError } from "@/lib/auth";
+import { logBadForm } from "@/lib/log";
 
 const USER_ID = "99999999-9999-4999-8999-999999999999";
 const PATH = "/ingredients";
@@ -147,7 +148,7 @@ const SESSION_COOKIE = `theme=light; ${STORAGE_KEY}=base64-${ACCESS_TOKEN}`;
 // readUser, then let the client settle: the library's INITIAL_SESSION listener shares the refresh with getUser() and
 // may write its line after getUser() returns. With fake timers (refresh retries) the waits are skipped.
 async function read(client: SupabaseClient, cookieHeader: string | null) {
-  const pending = readUser(client, { pathname: PATH, cookieHeader });
+  const pending = readUser(client, { pathname: PATH, cookieHeader, sessionCookieName: STORAGE_KEY });
   if (vi.isFakeTimers()) await vi.runAllTimersAsync();
   const result = await pending;
   if (vi.isFakeTimers()) await vi.runAllTimersAsync();
@@ -311,6 +312,56 @@ describe("no log", () => {
     expect(result).toEqual({ user: null, outage: false });
     expect(errorSpy).not.toHaveBeenCalled();
     expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  // impl-review F4: a session cookie of another Supabase project on the same host (e.g. after SUPABASE_URL changed) is
+  // one this client never reads nor removes; it is not this project's session, so anonymous, nothing.
+  it.each<[label: string, cookieHeader: string]>([
+    ["another project's session cookie", `sb-otherproject-auth-token=base64-${ACCESS_TOKEN}`],
+    ["a chunk of another project's session cookie", `theme=light; sb-otherproject-auth-token.0=base64-${ACCESS_TOKEN}`],
+  ])("anonymous request with %s: no log", async (_label, cookieHeader) => {
+    const result = await read(clientWith(null), cookieHeader);
+
+    expect(result).toEqual({ user: null, outage: false });
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("session cookie name", () => {
+  // impl-review F4: the name supabase-js gives the session (its default storageKey, which @supabase/ssr uses as the
+  // cookie name when no cookieOptions.name is set: node_modules/@supabase/supabase-js/dist/index.mjs:651,
+  // `sb-${hostname.split(".")[0]}-auth-token`; src/lib/supabase.ts sets none).
+  it.each<[url: string, name: string]>([
+    // the local stack (this file's STORAGE_KEY)
+    ["http://127.0.0.1:54321", "sb-127-auth-token"],
+    // a hosted project
+    ["https://abcdefghijklmnop.supabase.co", "sb-abcdefghijklmnop-auth-token"],
+  ])("%s → %s", (url, name) => {
+    expect(authCookieName(url)).toBe(name);
+  });
+});
+
+describe("a body that is not form data is a warning", () => {
+  // impl-review F5 and plan :216 (F7): one console.warn with an Error, the API route and the Content-Type in its
+  // message, the parse error as its cause; never the body.
+  it("logBadForm: one [form] warning with the route and the Content-Type, not the body", () => {
+    const body = JSON.stringify({ email: EMAIL, password: PASSWORD });
+    const parseError = new TypeError("Could not parse content as FormData.");
+
+    logBadForm("/api/auth/signin", "application/json", parseError);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const [args] = warnSpy.mock.calls as unknown[][];
+    expect(args).toHaveLength(1);
+    expect(args[0]).toBeInstanceOf(Error);
+    const warning = args[0] as Error;
+    expect(warning.message).toBe(
+      "[form] POST /api/auth/signin: body is not form data (Content-Type: application/json)",
+    );
+    expect(warning.cause).toBe(parseError);
+    expect(everything(args)).not.toContain(body);
   });
 });
 
@@ -605,13 +656,6 @@ describe("expected sign-in and sign-up errors log nothing", () => {
       gotrue(400, "email_not_confirmed", "Email not confirmed"),
       "Adres e-mail nie jest jeszcze potwierdzony. Kliknij link z wiadomości.",
     ],
-    // plan :206 another code, sign-in
-    [
-      "sign-in, 400 validation_failed",
-      "signIn",
-      gotrue(400, "validation_failed", "Unsupported grant type"),
-      "Nie udało się zalogować. Spróbuj ponownie.",
-    ],
     // plan :183 and :203 user_already_exists
     [
       "sign-up, 422 user_already_exists",
@@ -640,19 +684,52 @@ describe("expected sign-in and sign-up errors log nothing", () => {
       gotrue(400, "email_address_invalid", `Email address "${EMAIL}" is invalid`),
       "Podaj poprawny adres e-mail.",
     ],
-    // plan :183 and :207 an unknown 4xx code, sign-up
-    [
-      "sign-up, 403 signup_disabled",
-      "signUp",
-      gotrue(403, "signup_disabled", "Signups not allowed for this instance"),
-      "Nie udało się utworzyć konta. Spróbuj ponownie.",
-    ],
   ])("%s: the table's message, no log", async (_label, step, reply, text) => {
     const message = await attempt(step, reply);
 
     expect(message).toBe(text);
     expect(errorSpy).not.toHaveBeenCalled();
     expect(warnSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("unknown sign-in and sign-up errors are a warning", () => {
+  // impl-review F2 (context/changes/observability-auth-error-logging/reviews/impl-review.md, plan addendum): a 4xx
+  // whose code is not in the message table (plan :201-205) can be a configuration fault (sign-ups switched off,
+  // provider disabled), not a user error. The user gets the fallback (plan :206-207); the operator gets one warning
+  // with name, status, code and path, never the message (it can quote the e-mail, plan :22).
+  it.each<[label: string, step: FormStep, reply: Reply, text: string, warn: string]>([
+    // plan :206 another code, sign-in
+    [
+      "sign-in, 400 validation_failed",
+      "signIn",
+      gotrue(400, "validation_failed", "Unsupported grant type"),
+      "Nie udało się zalogować. Spróbuj ponownie.",
+      "[auth] signIn: rejected_unknown name=AuthApiError status=400 code=validation_failed path=/api/auth/signin",
+    ],
+    // plan :207 an unknown 4xx code, sign-up
+    [
+      "sign-up, 403 signup_disabled",
+      "signUp",
+      gotrue(403, "signup_disabled", "Signups not allowed for this instance"),
+      "Nie udało się utworzyć konta. Spróbuj ponownie.",
+      "[auth] signUp: rejected_unknown name=AuthApiError status=403 code=signup_disabled path=/api/auth/signup",
+    ],
+    // plan :206 a 4xx without a code (code=none), the message quotes the e-mail (plan :22)
+    [
+      "sign-in, 400 without a code",
+      "signIn",
+      gotrue(400, null, `Unable to validate ${EMAIL}`),
+      "Nie udało się zalogować. Spróbuj ponownie.",
+      "[auth] signIn: rejected_unknown name=AuthApiError status=400 code=none path=/api/auth/signin",
+    ],
+  ])("%s: the fallback message, one rejected_unknown warning", async (_label, step, reply, text, warn) => {
+    const message = await attempt(step, reply);
+
+    expect(message).toBe(text);
+    const line = onlyWarnLine();
+    expect(line.message).toBe(warn);
+    expect(libraryLines()).toEqual([]);
   });
 });
 
@@ -691,6 +768,34 @@ describe("sign-out", () => {
       "[auth] signOut failed: name=AuthApiError status=400 code=validation_failed path=/api/auth/signout",
     );
     expect(libraryLines()).toEqual([]);
+  });
+
+  // impl-review F1 (context/changes/observability-auth-error-logging/reviews/impl-review.md) and plan :70: an expired
+  // session whose refresh GoTrue rejects. signOut() refreshes first; auth-js drops the session and returns the refresh
+  // error (GoTrueClient.js:3425-3427), so the user is signed out: a dead session, one warning, not an error line.
+  it.each([
+    // plan :104 refresh_token_not_found
+    "refresh_token_not_found",
+    // plan :104 refresh_token_already_used
+    "refresh_token_already_used",
+    // plan :104 session_expired
+    "session_expired",
+  ])("expired session, POST /auth/v1/token answers 400 %s: signed out, one session_dead warning", async (code) => {
+    const client = clientWith(EXPIRED(), { "POST /auth/v1/token": gotrue(400, code, "Invalid Refresh Token") });
+
+    const { error } = await client.auth.signOut();
+    await settle();
+
+    // No /logout: there is no access token left to revoke.
+    expect(requests).toEqual(["POST /auth/v1/token"]);
+    expect((await client.auth.getSession()).data.session).toBeNull();
+    reportAuthError("signOut", gotError(error), "/api/auth/signout");
+    const line = onlyWarnLine();
+    expect(line.message).toBe(
+      `[auth] signOut: session_dead name=AuthApiError status=400 code=${code} path=/api/auth/signout`,
+    );
+    // Known duplicate (plan :21, decision A): _emitInitialSession writes console.warn(err) for these refresh codes.
+    expect(libraryLines()).toEqual([{ level: "warn", argCount: 1, name: "AuthApiError", status: 400, code }]);
   });
 
   // plan :184 and :73 (auth-js treats 401/403/404 from /logout as success, GoTrueClient.js:3433-3437: no error, so

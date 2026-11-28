@@ -69,7 +69,7 @@ jobs:
       # Also installs the Supabase CLI (devDependency `supabase`), so no supabase/setup-cli.
       - run: npm ci
 
-      # CI only: one full run makes about 27 sign-ups/sign-ins, close to the local limit of 30 per 5 minutes.
+      # CI only: one full run makes about 29 sign-ups/sign-ins, close to the local limit of 30 per 5 minutes.
       # Changes the runner's checkout only; the committed config.toml stays at 30.
       - name: Raise the auth rate limit (CI only)
         run: |

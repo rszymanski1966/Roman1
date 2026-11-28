@@ -1,7 +1,7 @@
 ---
 change_id: observability-auth-error-logging
 title: Observability auth error logging
-status: implemented
+status: impl_reviewed
 created: 2026-11-27
 updated: 2026-11-28
 archived_at: null

@@ -6,8 +6,8 @@
 // GoTrue errors reach these functions), "[form]" for a POST body that is not form data.
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
-// failed sign-outs (logAuthError) are console.error; rate limits and dead sessions (logAuthExpected) are
-// console.warn. A body that is not form data (logBadForm) is console.warn.
+// failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
+// the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) is console.warn.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -77,7 +77,7 @@ export function logExpected(op: string, outcome: ExpectedOutcome, ids: LogIds = 
 export type AuthStep = "getUser" | "signIn" | "signUp" | "signOut";
 
 /** An expected GoTrue outcome that is still worth a trace (src/lib/auth.ts classifyAuthError). */
-export type AuthExpectedOutcome = "rate_limited" | "session_dead";
+export type AuthExpectedOutcome = "rate_limited" | "session_dead" | "rejected_unknown";
 
 /**
  * One error line for a failed GoTrue call:

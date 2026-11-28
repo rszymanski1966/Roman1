@@ -349,6 +349,14 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkami
 - Poprzedni fix: `context/archive/2026-11-26-observability-db-error-logging/plan.md`
 - Cookbook: `context/foundation/test-plan.md` §6.1, §6.2, §6.6 (limit `sign_in_sign_ups`)
 
+## Review addendum (2026-11-28)
+
+- **F1** (`reviews/impl-review.md`): row `signOut` → `rejected` (Implementation Approach, :73) missed one path. `signOut()` first refreshes an expired session. When GoTrue rejects that refresh (`refresh_token_not_found`, `refresh_token_already_used`, `session_expired`), auth-js removes the session and returns the refresh error (`GoTrueClient.js:3425-3427`). The user is signed out, so `reportAuthError` classifies it as `session_dead` → `console.warn` `[auth] signOut: session_dead …`, not `console.error`. Every other sign-out error stays `console.error`. Test: `tests/unit/auth-error-logging.test.ts`, `sign-out` block, `it.each` over the three codes.
+- **F2** (user decision during triage, this changes the decisions at :55 and :72): a sign-in or sign-up error whose code is not in the message table (Phase 2, :201-205), or that has no code, can be a configuration fault (`signup_disabled`, `email_provider_disabled`, `captcha_failed`), not a user error. It now gives one `console.warn` `[auth] <step>: rejected_unknown name=… status=… code=<code | none> path=…`, never `message`, and the user still sees the fallback (:206-207). Codes from the table still log nothing. Test: the `unknown sign-in and sign-up errors are a warning` block (`validation_failed`, `signup_disabled`, a 4xx without a code whose `message` quotes the e-mail); these rows moved out of `expected sign-in and sign-up errors log nothing`.
+- **F4**: `hasSessionCookie` (:133) no longer accepts any `sb-<anything>-auth-token`. It matches only this project's name (`authCookieName(SUPABASE_URL)`, the same rule as `supabase-js/dist/index.mjs:651`), whole or as a `.N` chunk. `readUser` gets `sessionCookieName` in `request`, and the middleware builds it from `SUPABASE_URL`. Another project's cookie on the same host counts as anonymous, so nothing is logged.
+- **F5**: a unit case for `logBadForm` (the exact `[form]` line, `cause` as the parse error, no body).
+- **F6**: `reportAuthError("signOut", …)` returns `""` (the endpoint shows nothing). The sign-out fallback text, which the plan did not contain, is gone.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

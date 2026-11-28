@@ -7,8 +7,10 @@
 // - session_dead (getUser only): any other error, and a missing session while the request carries a session
 //   cookie → console.warn;
 // - anonymous (getUser only): a missing session without a session cookie, i.e. every anonymous request → no log;
-// - rejected (signIn, signUp, signOut): any other error; logs nothing for signIn/signUp (expected user errors) and
-//   console.error without the message for signOut (auth-js already treats 401/403/404 as success).
+// - rejected (signIn, signUp, signOut): any other error; for signIn/signUp a code from the message table (expected
+//   user errors) logs nothing, any other code or none is rejected_unknown → console.warn (impl-review F2); for signOut
+//   console.error without the message for signOut (auth-js already treats 401/403/404 as success), except a
+//   rejected refresh of an expired session (DEAD_REFRESH_CODES): the user is signed out, so session_dead → console.warn.
 import type { AuthError, SupabaseClient, User } from "@supabase/supabase-js";
 import { type AuthStep, logAuthError, logAuthExpected } from "@/lib/log";
 
@@ -30,26 +32,40 @@ const REJECTED_MESSAGES: Partial<Record<string, string>> = {
 /** The endpoint steps; getUser goes through readUser. */
 export type FormAuthStep = "signIn" | "signUp" | "signOut";
 
-// The message for any other code. The sign-out endpoint redirects to / and shows no message.
-const FALLBACK_MESSAGES: Record<FormAuthStep, string> = {
+// The message for any other code. Sign-out has none: its endpoint redirects to / and shows no message.
+const FALLBACK_MESSAGES: Record<Exclude<FormAuthStep, "signOut">, string> = {
   signIn: "Nie udało się zalogować. Spróbuj ponownie.",
   signUp: "Nie udało się utworzyć konta. Spróbuj ponownie.",
-  signOut: "Nie udało się wylogować. Spróbuj ponownie.",
 };
 
 export type AuthErrorKind = "outage" | "rate_limited" | "session_dead" | "anonymous" | "rejected";
 
-// The session cookie of @supabase/ssr, `sb-<project>-auth-token`, or one of its chunks `.0`, `.1`… A separate
-// `sb-<project>-auth-token-code-verifier` (PKCE) is not a session.
-const SESSION_COOKIE_NAME = /^sb-.+-auth-token(?:\.\d+)?$/;
+// A refresh GoTrue rejected because the session is gone. signOut() refreshes an expired session first; on these codes
+// auth-js drops the session and returns the refresh error (GoTrueClient.js:3425-3427), so the user is signed out:
+// a dead session, not a failed sign-out (impl-review F1).
+const DEAD_REFRESH_CODES = new Set(["refresh_token_not_found", "refresh_token_already_used", "session_expired"]);
 
-/** Whether a Cookie header carries a session cookie (whole or chunked); the values are never read. */
-export function hasSessionCookie(cookieHeader: string | null): boolean {
+/**
+ * The name of this project's session cookie: supabase-js's default storageKey, which @supabase/ssr uses as the cookie
+ * name when no cookieOptions.name is set (supabase-js dist/index.mjs:651; src/lib/supabase.ts sets none).
+ */
+export function authCookieName(supabaseUrl: string): string {
+  return `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
+}
+
+/**
+ * Whether a Cookie header carries this project's session cookie `sessionCookieName`, whole or as one of its chunks
+ * `.0`, `.1`… A separate `<name>-code-verifier` (PKCE) is not a session, and neither is another project's
+ * `sb-<other>-auth-token`, which this client never reads (impl-review F4). The values are never read.
+ */
+export function hasSessionCookie(cookieHeader: string | null, sessionCookieName: string): boolean {
   if (!cookieHeader) return false;
   return cookieHeader.split(";").some((pair) => {
     const separator = pair.indexOf("=");
     const name = (separator === -1 ? pair : pair.slice(0, separator)).trim();
-    return SESSION_COOKIE_NAME.test(name);
+    if (name === sessionCookieName) return true;
+    const chunk = name.startsWith(`${sessionCookieName}.`) ? name.slice(sessionCookieName.length + 1) : "";
+    return /^\d+$/.test(chunk);
   });
 }
 
@@ -69,12 +85,12 @@ export function classifyAuthError(step: AuthStep, error: AuthError, hasSessionCo
  */
 export async function readUser(
   client: SupabaseClient,
-  request: { pathname: string; cookieHeader: string | null },
+  request: { pathname: string; cookieHeader: string | null; sessionCookieName: string },
 ): Promise<{ user: User | null; outage: boolean }> {
   const { data, error } = await client.auth.getUser();
   if (!error) return { user: data.user, outage: false };
 
-  const kind = classifyAuthError("getUser", error, hasSessionCookie(request.cookieHeader));
+  const kind = classifyAuthError("getUser", error, hasSessionCookie(request.cookieHeader, request.sessionCookieName));
   if (kind === "outage") {
     logAuthError("getUser", error, request.pathname, { withMessage: true });
     return { user: null, outage: true };
@@ -99,6 +115,16 @@ export function reportAuthError(step: FormAuthStep, error: AuthError, path: stri
     logAuthExpected(step, "rate_limited", error, path);
     return error.code === "over_email_send_rate_limit" ? TOO_MANY_EMAILS_MESSAGE : TOO_MANY_ATTEMPTS_MESSAGE;
   }
-  if (step === "signOut") logAuthError(step, error, path);
-  return (error.code === undefined ? undefined : REJECTED_MESSAGES[error.code]) ?? FALLBACK_MESSAGES[step];
+  if (step === "signOut") {
+    if (error.code !== undefined && DEAD_REFRESH_CODES.has(error.code))
+      logAuthExpected(step, "session_dead", error, path);
+    else logAuthError(step, error, path);
+    // Not shown: the sign-out endpoint redirects to / (plan :57, :208).
+    return "";
+  }
+  const known = error.code === undefined ? undefined : REJECTED_MESSAGES[error.code];
+  if (known !== undefined) return known;
+  // A code outside the table can be a configuration fault (sign-ups off, provider disabled), not a user error.
+  logAuthExpected(step, "rejected_unknown", error, path);
+  return FALLBACK_MESSAGES[step];
 }

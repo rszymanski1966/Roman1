@@ -16,7 +16,7 @@
 // that limit; no account is created (no createTestUser), the sign-in e-mail follows the sweep's pattern anyway.
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
-import { readUser, reportAuthError } from "@/lib/auth";
+import { authCookieName, readUser, reportAuthError } from "@/lib/auth";
 import { runId } from "../harness/accounts.ts";
 import { harnessEnv } from "../harness/env.ts";
 
@@ -77,7 +77,11 @@ describe("GoTrue error logging on the real stack", () => {
       auth: clientOptions,
     });
 
-    const result = await readUser(client, { pathname: "/ingredients", cookieHeader: null });
+    const result = await readUser(client, {
+      pathname: "/ingredients",
+      cookieHeader: null,
+      sessionCookieName: authCookieName(apiUrl),
+    });
 
     // plan :70 and :261: any getUser error other than an outage, a 429 or the anonymous one is a dead session.
     expect(result).toEqual({ user: null, outage: false });

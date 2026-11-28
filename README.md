@@ -218,7 +218,7 @@ Set `SUPABASE_URL` and `SUPABASE_KEY` as secrets in your Cloudflare dashboard or
 The `CI` workflow runs on every push and PR to `main`, in three jobs:
 
 - `checks`: `astro sync` → lint → lint:ui → lint:db-access → `test:unit` → `test:hooks` → build. No Supabase stack.
-- `integration`: starts the local Supabase stack on the runner (only the services the tests need), writes `.dev.vars` from `npx supabase status` with every key masked in the log, then runs `npm test` → `npx supabase test db` → `npm run dev` in the background → `test:http` → smoke. On failure, it uploads the dev server log as an artifact. On the runner only, it raises the auth limit `sign_in_sign_ups` from 30 to 300, because one full run makes about 27 sign-ups and sign-ins. The committed `supabase/config.toml` stays at 30.
+- `integration`: starts the local Supabase stack on the runner (only the services the tests need), writes `.dev.vars` from `npx supabase status` with every key masked in the log, then runs `npm test` → `npx supabase test db` → `npm run dev` in the background → `test:http` → smoke. On failure, it uploads the dev server log as an artifact. On the runner only, it raises the auth limit `sign_in_sign_ups` from 30 to 300, because one full run makes about 29 sign-ups and sign-ins. The committed `supabase/config.toml` stays at 30.
 - `deploy`: runs only on a push to `main` and only after `checks` and `integration` pass. It builds the Worker and deploys it to Cloudflare Workers via `cloudflare/wrangler-action`. PRs never deploy. CI does not push database migrations; see [Database migrations](#database-migrations).
 
 A ruleset on `main` requires a pull request with green `checks` and `integration` before merge. Repository admins can bypass it.
