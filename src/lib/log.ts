@@ -3,11 +3,13 @@
 // Every field a responder needs is in the message text: Workers Logs shows an Error's name, message and stack, and
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
 // Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
-// GoTrue errors reach these functions), "[form]" for a POST body that is not form data.
+// GoTrue errors reach these functions), "[form]" for a POST body that is not form data or a hidden field the endpoint
+// rejects (the list view, is_best).
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
 // failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
-// the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) is console.warn.
+// the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) and rejected form
+// fields (logInvalidFields, the field names only) are console.warn.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -122,4 +124,13 @@ export function logAuthExpected(step: AuthStep, outcome: AuthExpectedOutcome, er
  */
 export function logBadForm(route: string, contentType: string, cause: unknown): void {
   console.warn(new Error(`[form] POST ${route}: body is not form data (Content-Type: ${contentType})`, { cause }));
+}
+
+/**
+ * One warning line for form fields an endpoint rejects although the page fills them itself (hidden fields such as
+ * the list view or is_best): `[form] POST <route>: invalid field <name>[, <name>]`. `fields` are fixed field names
+ * from the code, never their values: a broken field may carry any text the client sent.
+ */
+export function logInvalidFields(route: string, fields: readonly string[]): void {
+  console.warn(`[form] POST ${route}: invalid field ${fields.join(", ")}`);
 }
