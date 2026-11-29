@@ -1,3 +1,4 @@
+import { logInvalidFields } from "@/lib/log";
 import { isUuid, normalizeQuery, parseMatchMode } from "@/lib/services/substitutes";
 
 // The list view the actions on /ingredients return to (mark as best, edit). Shared by the endpoints and the
@@ -23,22 +24,41 @@ function field(source: FieldSource, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** The view fields that make parseListView give null, in the order ingredient, category; empty = a valid view. */
+export function invalidListViewFields(source: FieldSource): ("ingredient" | "category")[] {
+  const invalid: ("ingredient" | "category")[] = [];
+  if (!isUuid(field(source, "ingredient"))) invalid.push("ingredient");
+  const category = field(source, "category");
+  if (category !== "" && !isUuid(category)) invalid.push("category");
+  return invalid;
+}
+
 /**
  * The view from the context fields (ingredient, category, q, match) of a list action form or a URL.
  * The view only drives the redirect; malformed ids must not end up in the list URL, so they give null.
- * An empty category = the view across all categories.
+ * An empty category = the view across all categories. On a page (GET) null is a fallback, not an error; a POST
+ * endpoint reads the view through readListView, which logs it.
  */
 export function parseListView(source: FieldSource): ListView | null {
-  const ingredient = field(source, "ingredient");
-  const category = field(source, "category");
-  if (!isUuid(ingredient) || (category !== "" && !isUuid(category))) return null;
+  if (invalidListViewFields(source).length > 0) return null;
   return {
-    ingredient,
-    category,
+    ingredient: field(source, "ingredient"),
+    category: field(source, "category"),
     q: normalizeQuery(field(source, "q")),
     // Only a known mode is carried over; anything else is dropped.
     match: parseMatchMode(field(source, "match")) ?? "",
   };
+}
+
+/**
+ * parseListView for a POST endpoint: the page fills the view fields itself, so a rejected view means broken markup
+ * or a forged request. It is logged once with the route and the rejected field names (logInvalidFields), never the
+ * values.
+ */
+export function readListView(source: FieldSource, route: string): ListView | null {
+  const view = parseListView(source);
+  if (!view) logInvalidFields(route, invalidListViewFields(source));
+  return view;
 }
 
 /** Appends the view in list order (ingredient, category, q, match); empty values are left out. */

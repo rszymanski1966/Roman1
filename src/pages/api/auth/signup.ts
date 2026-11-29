@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { reportAuthError } from "@/lib/auth";
 import { readCredentials } from "@/lib/auth-fields";
-import { logBadForm } from "@/lib/log";
+import { readForm } from "@/lib/form-body";
 import { createClient } from "@/lib/supabase";
 
 const FORM_PAGE = "/auth/signup";
@@ -9,13 +9,10 @@ const FORM_PAGE = "/auth/signup";
 const ROUTE = "/api/auth/signup";
 
 export const POST: APIRoute = async (context) => {
-  let form: FormData;
-  try {
-    form = await context.request.formData();
-  } catch (cause) {
-    // Non-form body (JSON, empty, no Content-Type) would otherwise surface as an unhandled 500. Logged with the
-    // Content-Type only, never the body: it may carry the password.
-    logBadForm(ROUTE, context.request.headers.get("content-type") ?? "none", cause);
+  // A body that is not form data is logged by readForm (Content-Type only, never the body: it may carry the
+  // password) and gives null.
+  const form = await readForm(context.request, ROUTE);
+  if (!form) {
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent("Nieprawidłowe dane formularza.")}`);
   }
   // The confirmation is checked here too: SignUpForm.tsx checks it only with JS.

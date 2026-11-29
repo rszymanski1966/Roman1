@@ -9,9 +9,12 @@ import {
   charLength,
   truncate,
 } from "@/lib/entry-fields";
+import { readForm } from "@/lib/form-body";
 import { addSubstitute, bestSwapNotice, isUuid, normalizeName } from "@/lib/services/substitutes";
 
 const FORM_PAGE = "/ingredients/new";
+// The route this endpoint answers, as it goes to the log (never the query).
+const ROUTE = "/api/ingredients";
 
 function field(form: FormData, name: string): string {
   const value = form.get(name);
@@ -59,11 +62,9 @@ export const POST: APIRoute = async (context) => {
     return context.redirect("/auth/signin");
   }
 
-  let form: FormData;
-  try {
-    form = await context.request.formData();
-  } catch {
-    // Non-form body (JSON, empty, no Content-Type) would otherwise surface as an unhandled 500.
+  // A body that is not form data is logged by readForm and gives null.
+  const form = await readForm(context.request, ROUTE);
+  if (!form) {
     return context.redirect(errorRedirect("Nieprawidłowe dane formularza."));
   }
   const ingredient = normalizeName(field(form, "ingredient"));
