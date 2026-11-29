@@ -1,7 +1,7 @@
 ---
 change_id: observability-form-body-logging
 title: Observability form body logging
-status: implementing
+status: implemented
 created: 2026-11-29
 updated: 2026-11-29
 archived_at: null

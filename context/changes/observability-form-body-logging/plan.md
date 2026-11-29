@@ -274,13 +274,13 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkiem
 
 #### Automated
 
-- [x] 2.1 `npm run lint` zielony (reguła nie zgłasza żadnego pliku po przepięciu)
-- [x] 2.2 Kontrola reguły: tymczasowe bezpośrednie `context.request.formData()` w `src/pages/api/substitutes/best.ts` daje błąd `no-restricted-syntax` w `npx eslint src/pages/api/substitutes/best.ts`; po cofnięciu zielony
-- [x] 2.3 `npm run test:unit` i `npm run lint:db-access`
-- [x] 2.4 Testy HTTP zielone przy działającym `npm run dev`, z nowym wierszem `is_best`: `npm run test:http`
-- [x] 2.5 Smoke zielony przy działającym `npm run dev` (po przerwie na limit logowań)
+- [x] 2.1 `npm run lint` zielony (reguła nie zgłasza żadnego pliku po przepięciu) — f9ab52e
+- [x] 2.2 Kontrola reguły: tymczasowe bezpośrednie `context.request.formData()` w `src/pages/api/substitutes/best.ts` daje błąd `no-restricted-syntax` w `npx eslint src/pages/api/substitutes/best.ts`; po cofnięciu zielony — f9ab52e
+- [x] 2.3 `npm run test:unit` i `npm run lint:db-access` — f9ab52e
+- [x] 2.4 Testy HTTP zielone przy działającym `npm run dev`, z nowym wierszem `is_best`: `npm run test:http` — f9ab52e
+- [x] 2.5 Smoke zielony przy działającym `npm run dev` (po przerwie na limit logowań) — f9ab52e
 
 #### Manual
 
-- [x] 2.6 Podczas `npm run test:http` terminal z dev pokazuje linie `[form]` dla 8 tras, `invalid field ingredient` (rename, update) i `invalid field is_best`, bez wartości pól i hasła
-- [x] 2.7 Zwykłe dodanie, edycja, „najlepszy” i usunięcie działają jak przed zmianą i nie zostawiają linii `[form]`
+- [x] 2.6 Podczas `npm run test:http` terminal z dev pokazuje linie `[form]` dla 8 tras, `invalid field ingredient` (rename, update) i `invalid field is_best`, bez wartości pól i hasła — f9ab52e
+- [x] 2.7 Zwykłe dodanie, edycja, „najlepszy” i usunięcie działają jak przed zmianą i nie zostawiają linii `[form]` — f9ab52e
