@@ -73,19 +73,21 @@ const astroConfig = defineConfig({
 // API routes read a POST body and the list view only through the helpers that log a rejected one (W6 of
 // context/audits/observability/2026-11-26_auth-writes-lookup.md): an empty `catch {}` around formData() or a silent
 // parseListView() would turn broken markup into "Nieprawidłowe dane formularza." with nothing in Workers Logs.
+// The selectors match any access, not only a direct call, so an alias (`import { parseListView as p }`), a namespace
+// (`lv.parseListView`), `request["formData"]`, destructuring and `Reflect.apply(Request.prototype.formData, …)` fail too.
+const readFormMessage = "Read the body through readForm from @/lib/form-body: it logs a body that is not form data.";
+const readListViewMessage =
+  "Read the list view through readListView from @/lib/list-view: it logs the rejected fields.";
 const apiRoutesConfig = defineConfig({
   files: ["src/pages/api/**/*.ts"],
   rules: {
     "no-restricted-syntax": [
       "error",
-      {
-        selector: "CallExpression[callee.property.name='formData']",
-        message: "Read the body through readForm from @/lib/form-body: it logs a body that is not form data.",
-      },
-      {
-        selector: "CallExpression[callee.name='parseListView']",
-        message: "Read the list view through readListView from @/lib/list-view: it logs the rejected fields.",
-      },
+      { selector: "MemberExpression[property.name='formData']", message: readFormMessage },
+      { selector: "MemberExpression[property.value='formData']", message: readFormMessage },
+      { selector: "ObjectPattern > Property[key.name='formData']", message: readFormMessage },
+      { selector: "ImportSpecifier[imported.name='parseListView']", message: readListViewMessage },
+      { selector: "MemberExpression[property.name='parseListView']", message: readListViewMessage },
     ],
   },
 });

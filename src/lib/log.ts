@@ -9,7 +9,8 @@
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
 // failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
 // the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) and rejected form
-// fields (logInvalidFields, the field names only) are console.warn.
+// fields (logInvalidFields, the field names only) are console.warn; a body server code read before readForm
+// (logBodyAlreadyRead) is console.error.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -117,13 +118,34 @@ export function logAuthExpected(step: AuthStep, outcome: AuthExpectedOutcome, er
   );
 }
 
+// type/subtype of RFC 9110 token characters (lowercased); a client can put any text into the header.
+const MEDIA_TYPE = /^[a-z0-9!#$%&'*+.^_`|~-]+\/[a-z0-9!#$%&'*+.^_`|~-]+$/;
+
+/** The bare media type of a Content-Type header: "none" without one, "other" when it is not a media type of ≤64. */
+function mediaType(contentType: string | null): string {
+  if (contentType === null) return "none";
+  const type = contentType.split(";", 1)[0].trim().toLowerCase();
+  return type.length <= 64 && MEDIA_TYPE.test(type) ? type : "other";
+}
+
 /**
  * One warning line for a POST whose body is not form data (JSON, empty, no Content-Type):
  * `[form] POST <route>: body is not form data (Content-Type: …)`. `route` is the API route the form posts to.
- * Only the Content-Type is logged, never the body: it may carry a password or other user data.
+ * Only the bare media type is logged (no parameters; "none" without the header, "other" for any other client text),
+ * never the body: it may carry a password or other user data.
  */
-export function logBadForm(route: string, contentType: string, cause: unknown): void {
-  console.warn(new Error(`[form] POST ${route}: body is not form data (Content-Type: ${contentType})`, { cause }));
+export function logBadForm(route: string, contentType: string | null, cause: unknown): void {
+  console.warn(
+    new Error(`[form] POST ${route}: body is not form data (Content-Type: ${mediaType(contentType)})`, { cause }),
+  );
+}
+
+/**
+ * One error line for a POST body that server code read before readForm (a middleware, a missed clone()): a bug, not
+ * the client. `[form] POST <route>: body already read before readForm`.
+ */
+export function logBodyAlreadyRead(route: string): void {
+  console.error(new Error(`[form] POST ${route}: body already read before readForm`));
 }
 
 /**

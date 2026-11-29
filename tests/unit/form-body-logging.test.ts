@@ -52,7 +52,7 @@ function post(init: { body?: string; contentType?: string }): Request {
 
 describe("readForm: a body that is not form data is one warning", () => {
   it("JSON → null and one [form] warning with the route and the Content-Type, the parse error as cause", async () => {
-    // plan :84 (JSON case), line format :118 via logBadForm (log.ts:119-120)
+    // plan :84 (JSON case), line format :118 via logBadForm and mediaType (log.ts:121-141)
     const body = JSON.stringify({ name: MARKER });
 
     const form = await readForm(post({ body, contentType: "application/json" }), "/api/substitutes/best");
@@ -82,6 +82,42 @@ describe("readForm: a body that is not form data is one warning", () => {
     expect((warning as Error).message).toBe("[form] POST /api/ingredients: body is not form data (Content-Type: none)");
   });
 
+  it.each<[label: string, contentType: string, logged: string]>([
+    // reviews/impl-review.md F2: the header is client text, so only a bare media type of token characters, at most
+    // 64 long, reaches the line; parameters are dropped and anything else is "other"
+    ["parameters dropped, lowercased", "Application/JSON; charset=UTF-8", "application/json"],
+    ["not a media type", "jan@example.com [db] fake", "other"],
+    ["longer than 64", `application/${"x".repeat(100)}`, "other"],
+  ])("Content-Type %s (%j) → the line says %j", async (_label, contentType, logged) => {
+    const form = await readForm(post({ body: "{}", contentType }), "/api/ingredients");
+
+    expect(form).toBeNull();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const [[warning]] = warnSpy.mock.calls as unknown[][];
+    expect((warning as Error).message).toBe(
+      `[form] POST /api/ingredients: body is not form data (Content-Type: ${logged})`,
+    );
+    expect((warning as Error).message).not.toContain("example.com");
+    expect((warning as Error).message).not.toContain("xxxxx");
+  });
+
+  it("a body our own code already read → null and one [form] error, not a client warning", async () => {
+    // reviews/impl-review.md F4: a used body is a server bug (a middleware or a missed clone()), so it is an error
+    // with the route, and the client's correct form Content-Type does not turn it into "body is not form data"
+    const request = post({ body: `name=${MARKER}`, contentType: "application/x-www-form-urlencoded" });
+    await request.text();
+
+    const form = await readForm(request, "/api/ingredients/rename");
+
+    expect(form).toBeNull();
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    const [[error]] = errorSpy.mock.calls as unknown[][];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("[form] POST /api/ingredients/rename: body already read before readForm");
+    expect(everything(errorSpy.mock.calls)).not.toContain(MARKER);
+  });
+
   it("a real form → its fields and no console call", async () => {
     // plan :86
     const request = post({
@@ -100,7 +136,7 @@ describe("readForm: a body that is not form data is one warning", () => {
 
 describe("invalidListViewFields names the rejected view fields, in the order ingredient, category", () => {
   it.each<[label: string, fields: Record<string, string>, expected: string[]]>([
-    // plan :87-97, rules of list-view.ts:34 (ingredient must be a uuid; category empty or a uuid)
+    // plan :87-97, rules of invalidListViewFields (list-view.ts:28-34: ingredient must be a uuid; category empty or a uuid)
     ["ingredient missing", { category: CATEGORY_ID }, ["ingredient"]],
     ["ingredient not a uuid", { ingredient: "nie-uuid", category: CATEGORY_ID }, ["ingredient"]],
     ["category not a uuid", { ingredient: INGREDIENT_ID, category: "nie-uuid" }, ["category"]],
