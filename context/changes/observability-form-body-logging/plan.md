@@ -266,21 +266,21 @@ Brak migracji. Po deployu linie pojawiają się w Workers Logs pod przedrostkiem
 
 #### Automated
 
-- [x] 1.1 Nowe przypadki w `tests/unit/form-body-logging.test.ts` są czerwone przed zmianą w `src/lib/`
-- [x] 1.2 Te same przypadki zielone po zmianie, a `tests/unit/list-view.test.ts` i `tests/unit/auth-error-logging.test.ts` bez zmian zielone: `npm run test:unit`
-- [x] 1.3 `npm run lint` (bez nowych ostrzeżeń `no-console` poza `src/lib/log.ts`)
+- [x] 1.1 Nowe przypadki w `tests/unit/form-body-logging.test.ts` są czerwone przed zmianą w `src/lib/` — c9ac3c4
+- [x] 1.2 Te same przypadki zielone po zmianie, a `tests/unit/list-view.test.ts` i `tests/unit/auth-error-logging.test.ts` bez zmian zielone: `npm run test:unit` — c9ac3c4
+- [x] 1.3 `npm run lint` (bez nowych ostrzeżeń `no-console` poza `src/lib/log.ts`) — c9ac3c4
 
 ### Phase 2: Podpięcie w endpointach, reguła ESLint i dokumentacja
 
 #### Automated
 
-- [ ] 2.1 `npm run lint` zielony (reguła nie zgłasza żadnego pliku po przepięciu)
-- [ ] 2.2 Kontrola reguły: tymczasowe bezpośrednie `context.request.formData()` w `src/pages/api/substitutes/best.ts` daje błąd `no-restricted-syntax` w `npx eslint src/pages/api/substitutes/best.ts`; po cofnięciu zielony
-- [ ] 2.3 `npm run test:unit` i `npm run lint:db-access`
-- [ ] 2.4 Testy HTTP zielone przy działającym `npm run dev`, z nowym wierszem `is_best`: `npm run test:http`
-- [ ] 2.5 Smoke zielony przy działającym `npm run dev` (po przerwie na limit logowań)
+- [x] 2.1 `npm run lint` zielony (reguła nie zgłasza żadnego pliku po przepięciu)
+- [x] 2.2 Kontrola reguły: tymczasowe bezpośrednie `context.request.formData()` w `src/pages/api/substitutes/best.ts` daje błąd `no-restricted-syntax` w `npx eslint src/pages/api/substitutes/best.ts`; po cofnięciu zielony
+- [x] 2.3 `npm run test:unit` i `npm run lint:db-access`
+- [x] 2.4 Testy HTTP zielone przy działającym `npm run dev`, z nowym wierszem `is_best`: `npm run test:http`
+- [x] 2.5 Smoke zielony przy działającym `npm run dev` (po przerwie na limit logowań)
 
 #### Manual
 
-- [ ] 2.6 Podczas `npm run test:http` terminal z dev pokazuje linie `[form]` dla 8 tras, `invalid field ingredient` (rename, update) i `invalid field is_best`, bez wartości pól i hasła
-- [ ] 2.7 Zwykłe dodanie, edycja, „najlepszy” i usunięcie działają jak przed zmianą i nie zostawiają linii `[form]`
+- [x] 2.6 Podczas `npm run test:http` terminal z dev pokazuje linie `[form]` dla 8 tras, `invalid field ingredient` (rename, update) i `invalid field is_best`, bez wartości pól i hasła
+- [x] 2.7 Zwykłe dodanie, edycja, „najlepszy” i usunięcie działają jak przed zmianą i nie zostawiają linii `[form]`

@@ -9,10 +9,13 @@ import {
   charLength,
   truncate,
 } from "@/lib/entry-fields";
-import { type ListView, listRedirect, parseListView, setListViewParams } from "@/lib/list-view";
+import { readForm } from "@/lib/form-body";
+import { type ListView, listRedirect, readListView, setListViewParams } from "@/lib/list-view";
 import { isUuid, normalizeName, updateSubstitute } from "@/lib/services/substitutes";
 
 const FORM_PAGE = "/ingredients/edit-substitute";
+// The route this endpoint answers, as it goes to the log (never the query).
+const ROUTE = "/api/substitutes/update";
 const INVALID_FORM = "Nieprawidłowe dane formularza.";
 
 function field(form: FormData, name: string): string {
@@ -59,16 +62,14 @@ export const POST: APIRoute = async (context) => {
     return context.redirect("/auth/signin");
   }
 
-  let form: FormData;
-  try {
-    form = await context.request.formData();
-  } catch {
-    // Non-form body (JSON, empty, no Content-Type) would otherwise surface as an unhandled 500.
+  // A body that is not form data is logged by readForm and gives null.
+  const form = await readForm(context.request, ROUTE);
+  if (!form) {
     return context.redirect(listRedirect(null, { error: INVALID_FORM }));
   }
 
-  // The view to return to (ingredient, category, q, match); malformed ids give null (see parseListView).
-  const view = parseListView(form);
+  // The view to return to (ingredient, category, q, match); malformed ids are logged and give null (readListView).
+  const view = readListView(form, ROUTE);
   if (!view) {
     return context.redirect(listRedirect(null, { error: INVALID_FORM }));
   }

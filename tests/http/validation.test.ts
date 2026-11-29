@@ -218,6 +218,16 @@ const rows: Row[] = [
     errorField: "notes",
   },
 
+  // "Best" toggle on the list (api/substitutes/best.ts): is_best is a hidden field, only "1" or "0" is valid
+  // (context/changes/observability-form-body-logging/plan.md, Phase 2 §3). The error stays on the list.
+  {
+    name: "/api/substitutes/best with is_best outside 1 and 0",
+    path: "/api/substitutes/best",
+    session: "user",
+    send: { form: (ids) => ({ substitute_id: ids.substitute, ...view(ids), is_best: "2" }) },
+    page: "/ingredients",
+  },
+
   // Sign-in and sign-up (api/auth/*): the server checks the fields itself, the form's checks run only with JS.
   ...(["signin", "signup"] as const).flatMap((kind): Row[] => {
     const path = `/api/auth/${kind}`;

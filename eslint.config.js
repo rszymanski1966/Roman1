@@ -70,6 +70,26 @@ const astroConfig = defineConfig({
   },
 });
 
+// API routes read a POST body and the list view only through the helpers that log a rejected one (W6 of
+// context/audits/observability/2026-11-26_auth-writes-lookup.md): an empty `catch {}` around formData() or a silent
+// parseListView() would turn broken markup into "Nieprawidłowe dane formularza." with nothing in Workers Logs.
+const apiRoutesConfig = defineConfig({
+  files: ["src/pages/api/**/*.ts"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: "CallExpression[callee.property.name='formData']",
+        message: "Read the body through readForm from @/lib/form-body: it logs a body that is not form data.",
+      },
+      {
+        selector: "CallExpression[callee.name='parseListView']",
+        message: "Read the list view through readListView from @/lib/list-view: it logs the rejected fields.",
+      },
+    ],
+  },
+});
+
 const scriptsConfig = defineConfig({
   files: ["scripts/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
@@ -86,6 +106,7 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/recommended"],
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
+  apiRoutesConfig,
   scriptsConfig,
   eslintPluginPrettier,
 );
