@@ -4,8 +4,9 @@
 // view (parseListView → null) without a word, so broken page markup (a hidden `ingredient` field dropped) would greet
 // every user with "Nieprawidłowe dane formularza." and leave nothing in Workers Logs (audit
 // context/audits/observability/2026-11-26_auth-writes-lookup.md §5 Writes W6, fix order §6 item 3).
-// Oracle: the decisions of context/changes/observability-form-body-logging/plan.md ("plan" below; cases :83-102, line
-// formats :110 and :118, field order and rules :127-128, the "none" Content-Type case :48). Every row names its source.
+// Oracle: the decisions of context/archive/2026-11-29-observability-form-body-logging/plan.md ("plan" below; cases
+// :83-102, line formats :110 and :118, field order and rules :127-128, the "none" Content-Type case :48) and of its
+// reviews/impl-review.md ("impl-review" below, F2 and F4). Every row names its source.
 // Expected values are literals (route, Content-Type, field names, lines), never built by the code under test.
 // Requests are real Node 22 Request objects, so formData() fails exactly as it does for a real non-form body.
 // Stack-free: nothing here imports tests/harness/.
@@ -83,7 +84,7 @@ describe("readForm: a body that is not form data is one warning", () => {
   });
 
   it.each<[label: string, contentType: string, logged: string]>([
-    // reviews/impl-review.md F2: the header is client text, so only a bare media type of token characters, at most
+    // impl-review F2: the header is client text, so only a bare media type of token characters, at most
     // 64 long, reaches the line; parameters are dropped and anything else is "other"
     ["parameters dropped, lowercased", "Application/JSON; charset=UTF-8", "application/json"],
     ["not a media type", "jan@example.com [db] fake", "other"],
@@ -102,7 +103,7 @@ describe("readForm: a body that is not form data is one warning", () => {
   });
 
   it("a body our own code already read → null and one [form] error, not a client warning", async () => {
-    // reviews/impl-review.md F4: a used body is a server bug (a middleware or a missed clone()), so it is an error
+    // impl-review F4: a used body is a server bug (a middleware or a missed clone()), so it is an error
     // with the route, and the client's correct form Content-Type does not turn it into "body is not form data"
     const request = post({ body: `name=${MARKER}`, contentType: "application/x-www-form-urlencoded" });
     await request.text();
@@ -136,7 +137,8 @@ describe("readForm: a body that is not form data is one warning", () => {
 
 describe("invalidListViewFields names the rejected view fields, in the order ingredient, category", () => {
   it.each<[label: string, fields: Record<string, string>, expected: string[]]>([
-    // plan :87-97, rules of invalidListViewFields (list-view.ts:28-34: ingredient must be a uuid; category empty or a uuid)
+    // plan :87-97, rules of invalidListViewFields (list-view.ts:28-34): ingredient must be a uuid; category empty or
+    // a uuid
     ["ingredient missing", { category: CATEGORY_ID }, ["ingredient"]],
     ["ingredient not a uuid", { ingredient: "nie-uuid", category: CATEGORY_ID }, ["ingredient"]],
     ["category not a uuid", { ingredient: INGREDIENT_ID, category: "nie-uuid" }, ["category"]],

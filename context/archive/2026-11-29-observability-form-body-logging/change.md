@@ -1,10 +1,10 @@
 ---
 change_id: observability-form-body-logging
 title: Observability form body logging
-status: impl_reviewed
+status: archived
 created: 2026-11-29
 updated: 2026-11-29
-archived_at: null
+archived_at: 2026-11-29T16:30:45Z
 ---
 
 ## Notes
