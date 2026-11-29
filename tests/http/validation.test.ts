@@ -219,7 +219,7 @@ const rows: Row[] = [
   },
 
   // "Best" toggle on the list (api/substitutes/best.ts): is_best is a hidden field, only "1" or "0" is valid
-  // (context/changes/observability-form-body-logging/plan.md, Phase 2 §3). The error stays on the list.
+  // (context/archive/2026-11-29-observability-form-body-logging/plan.md, Phase 2 §3). The error stays on the list.
   {
     name: "/api/substitutes/best with is_best outside 1 and 0",
     path: "/api/substitutes/best",
