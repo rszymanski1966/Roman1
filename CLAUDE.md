@@ -14,7 +14,7 @@
 
 ## Auth flow
 
-- `src/lib/supabase.ts` — creates a Supabase SSR client using `@supabase/ssr` with cookie-based sessions. Uses `astro:env/server` for `SUPABASE_URL` and `SUPABASE_KEY` (server-only secrets declared in astro.config.mjs `env.schema`). **Returns `null` when env vars are missing** (they're `optional` in the env schema), so every caller must handle `null` (see middleware and API routes).
+- `src/lib/supabase.ts` — creates a Supabase SSR client using `@supabase/ssr` with cookie-based sessions. Uses `astro:env/server` for `SUPABASE_URL` and `SUPABASE_KEY` (server-only secrets declared in astro.config.mjs `env.schema`). **Returns `null` when env vars are missing** (they're `optional` in the env schema), so every caller must handle `null` (see middleware and API routes). In that case it logs one `[config]` line naming the missing variables (never their values) through `logMissingSupabaseConfig` from `src/lib/log.ts`, once per Workers isolate; the `null` contract for callers stays the same.
 - `src/middleware.ts` — runs on every request, resolves the current user through `readUser` from `src/lib/auth.ts` (which logs GoTrue outages, rate limits and dead sessions; anonymous requests log nothing), attaches to `context.locals.user`. Redirects unauthenticated users away from routes listed in `PROTECTED_ROUTES`; during a GoTrue outage with `?error=` and the outage message.
 - API endpoints: `src/pages/api/auth/{signin,signup,signout}.ts`. A GoTrue error goes through `reportAuthError` from `src/lib/auth.ts`: it logs by kind through `src/lib/log.ts` and returns the Polish message for `?error=`. Never put GoTrue's `error.message` into `?error=`, never log the e-mail or the password.
 - Auth pages: `src/pages/auth/{signin,signup,confirm-email}.astro`

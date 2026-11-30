@@ -4,13 +4,15 @@
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
 // Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
 // GoTrue errors reach these functions), "[form]" for a POST body that is not form data or a hidden field the endpoint
-// rejects (the list view, is_best).
+// rejects (the list view, is_best), "[config]" for a Supabase client createClient could not create because a secret
+// is missing (logMissingSupabaseConfig, once per isolate).
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
 // failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
 // the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) and rejected form
 // fields (logInvalidFields, the field names only) are console.warn; a body server code read before readForm
-// (logBodyAlreadyRead) is console.error.
+// (logBodyAlreadyRead) is console.error. Missing Supabase secrets (logMissingSupabaseConfig) are console.error, once
+// per isolate: a module-level flag, so every new Workers isolate logs the line again, then stays quiet.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -60,6 +62,21 @@ export function logDbError(op: string, failure: { error: PostgrestError; status:
  */
 export function logInvariant(op: string, reason: string, ids: LogIds = {}): void {
   console.error(new Error(`[db] ${op} broken invariant: ${reason}${idsText(ids)}`));
+}
+
+// Set by the first logMissingSupabaseConfig line. The module is evaluated once per Workers isolate, so the line
+// shows up once per isolate, not on every request (the middleware calls createClient on each one).
+let missingSupabaseConfigLogged = false;
+
+/**
+ * One error line, once per isolate, for a Supabase client createClient did not create:
+ * `[config] Supabase client not created: missing <name>[, <name>]`. `missing` holds the names of the missing
+ * variables (SUPABASE_URL, SUPABASE_KEY), never their values.
+ */
+export function logMissingSupabaseConfig(missing: readonly string[]): void {
+  if (missingSupabaseConfigLogged) return;
+  missingSupabaseConfigLogged = true;
+  console.error(new Error(`[config] Supabase client not created: missing ${missing.join(", ")}`));
 }
 
 /**
