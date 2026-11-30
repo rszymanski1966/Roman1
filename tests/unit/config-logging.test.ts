@@ -3,8 +3,8 @@
 // Risk: a deploy without the Workers secrets gets a null client on every request, so every user is anonymous,
 // protected pages bounce to sign-in and Workers Logs shows only 302s and 200s, no line at all (audit
 // context/audits/observability/2026-11-26_auth-writes-lookup.md P1 :118, root cause 4 :69, fix order §6 item 4 :129).
-// Oracle: the decisions of context/changes/observability-null-client-logging/plan.md ("plan" below; the line in
-// Desired End State, the cases in Phase 1 "Test kontraktu linii"). Every row names its source.
+// Oracle: the decisions of context/archive/2026-11-30-observability-null-client-logging/plan.md ("plan" below; the
+// line in Desired End State, the cases in Phase 1 "Test kontraktu linii"). Every row names its source.
 // Expected values are literals, never built by the code under test.
 // Once per isolate = once per module instance: every test takes a fresh instance of @/lib/log through
 // vi.resetModules() and a dynamic import, the way a new Workers isolate evaluates the module anew.
