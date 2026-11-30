@@ -1,10 +1,10 @@
 ---
 change_id: observability-null-client-logging
 title: Observability null client logging
-status: implemented
+status: archived
 created: 2026-11-30
 updated: 2026-11-30
-archived_at: null
+archived_at: 2026-11-30T17:59:47Z
 ---
 
 ## Notes
