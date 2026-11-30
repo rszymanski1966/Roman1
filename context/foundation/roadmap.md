@@ -1,9 +1,9 @@
 ---
 project: "Kuchenny Zamiennik"
 version: 1
-status: draft
+status: active
 created: 2026-10-02
-updated: 2026-10-28
+updated: 2026-11-30
 prd_version: 1
 main_goal: low-complexity
 top_blocker: time
