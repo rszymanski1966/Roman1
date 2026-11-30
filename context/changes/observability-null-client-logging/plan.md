@@ -174,18 +174,18 @@ Nie dotyczy (bez zmian w bazie i konfiguracji deployu).
 
 #### Automated
 
-- [x] 1.1 Nowy plik `tests/unit/config-logging.test.ts` jest czerwony przed zmianą w `src/lib/log.ts`
-- [x] 1.2 Ten sam plik zielony po zmianie, reszta testów unit bez zmian zielona: `npm run test:unit`
-- [x] 1.3 `npm run lint` bez nowych błędów i ostrzeżeń
+- [x] 1.1 Nowy plik `tests/unit/config-logging.test.ts` jest czerwony przed zmianą w `src/lib/log.ts` — daa5d2b
+- [x] 1.2 Ten sam plik zielony po zmianie, reszta testów unit bez zmian zielona: `npm run test:unit` — daa5d2b
+- [x] 1.3 `npm run lint` bez nowych błędów i ostrzeżeń — daa5d2b
 
 ### Phase 2: Wpięcie w createClient i dokumentacja
 
 #### Automated
 
-- [ ] 2.1 `npm run test:unit` zielony
-- [ ] 2.2 `npm run lint` i `npm run lint:db-access` zielone
+- [x] 2.1 `npm run test:unit` zielony
+- [x] 2.2 `npm run lint` i `npm run lint:db-access` zielone
 
 #### Manual
 
-- [ ] 2.3 Po zatrzymaniu dev i tymczasowej zmianie nazw `.dev.vars` i `.env` dev pokazuje dokładnie jedną linię `[config]` przy kilku żądaniach, bez wartości sekretów, z banerem na `/`
-- [ ] 2.4 Po przywróceniu `.dev.vars` i `.env` i restarcie dev logowanie i lista składników działają jak przed zmianą, bez linii `[config]`
+- [x] 2.3 Po zatrzymaniu dev i tymczasowej zmianie nazw `.dev.vars` i `.env` dev pokazuje dokładnie jedną linię `[config]` przy kilku żądaniach, bez wartości sekretów, z banerem na `/`
+- [x] 2.4 Po przywróceniu `.dev.vars` i `.env` i restarcie dev logowanie i lista składników działają jak przed zmianą, bez linii `[config]`
