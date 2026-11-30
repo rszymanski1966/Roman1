@@ -182,10 +182,10 @@ Nie dotyczy (bez zmian w bazie i konfiguracji deployu).
 
 #### Automated
 
-- [x] 2.1 `npm run test:unit` zielony
-- [x] 2.2 `npm run lint` i `npm run lint:db-access` zielone
+- [x] 2.1 `npm run test:unit` zielony — bd7e393
+- [x] 2.2 `npm run lint` i `npm run lint:db-access` zielone — bd7e393
 
 #### Manual
 
-- [x] 2.3 Po zatrzymaniu dev i tymczasowej zmianie nazw `.dev.vars` i `.env` dev pokazuje dokładnie jedną linię `[config]` przy kilku żądaniach, bez wartości sekretów, z banerem na `/`
-- [x] 2.4 Po przywróceniu `.dev.vars` i `.env` i restarcie dev logowanie i lista składników działają jak przed zmianą, bez linii `[config]`
+- [x] 2.3 Po zatrzymaniu dev i tymczasowej zmianie nazw `.dev.vars` i `.env` dev pokazuje dokładnie jedną linię `[config]` przy kilku żądaniach, bez wartości sekretów, z banerem na `/` — bd7e393
+- [x] 2.4 Po przywróceniu `.dev.vars` i `.env` i restarcie dev logowanie i lista składników działają jak przed zmianą, bez linii `[config]` — bd7e393
