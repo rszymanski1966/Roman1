@@ -1,30 +1,75 @@
-# 10x Astro Starter
+# Kuchenny Zamiennik
 
-![](./public/template.png)
+A personal database of proven ingredient substitutes for home cooks. When an ingredient is missing, or has to be
+replaced because of a diet or an allergy, you look it up by name, optionally narrow it to a dish category, and see
+your own substitutes with the swap ratio and notes (change of taste or colour), with the best one highlighted.
 
-A modern, opinionated starter template for building fast, accessible web applications.
+**Live:** https://kuchenny-zamiennik.rszymanski.workers.dev (sign up with e-mail and password)
+
+Built as the final project of the 10xDevs course, on top of the [10x Astro Starter](https://github.com/przeprogramowani/10x-astro-starter) template.
+
+## Features
+
+| Area           | What the user can do                                                                                                                                        | Where in the code                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access control | Sign up and sign in with e-mail and password. Every user sees and changes only their own ingredients and substitutes; signed-out users are sent to sign-in. | `src/middleware.ts`, `src/pages/auth/`, `src/pages/api/auth/`; Row Level Security on every table in `supabase/migrations/`                         |
+| Create         | Add an ingredient in a category (from a fixed list) with a substitute, its ratio and notes.                                                                 | `src/pages/ingredients/new.astro`, `src/pages/api/ingredients.ts`                                                                                  |
+| Read / search  | List substitutes per ingredient; search by name (whole name or prefix), optionally filtered by category.                                                    | `src/pages/ingredients/index.astro`, `src/lib/search-view.ts`, `src/lib/list-view.ts`                                                              |
+| Update         | Edit a substitute (name, ratio, notes) and rename an ingredient.                                                                                            | `src/pages/ingredients/edit-*.astro`, `src/pages/api/substitutes/update.ts`, `src/pages/api/ingredients/rename.ts`                                 |
+| Delete         | Delete a substitute, or an ingredient with all its substitutes after a confirmation page that shows the full reach of the delete.                           | `src/pages/ingredients/delete-*.astro`, `src/pages/api/substitutes/delete.ts`, `src/pages/api/ingredients/delete.ts`                               |
+| Business logic | Mark one substitute as the best for an ingredient + category; marking another one swaps the mark atomically and the list shows the recommended one first.   | `public.set_best_substitute` in `supabase/migrations/20261011201658_best_substitute.sql`, `setBestSubstitute` in `src/lib/services/substitutes.ts` |
+| Data integrity | Names are normalised (case, spaces), so the same ingredient or substitute cannot be added twice under a slightly different spelling.                        | `src/lib/entry-fields.ts`, `supabase/migrations/20261123120000_name_invariants.sql`                                                                |
+
+## Project documents
+
+The product and engineering decisions live in `context/`:
+
+- [`context/foundation/prd.md`](context/foundation/prd.md) — problem, user stories, functional requirements, business logic, access control
+- [`context/foundation/roadmap.md`](context/foundation/roadmap.md) — milestone M-01 and its slices S-01…S-05 (all done)
+- [`context/foundation/tech-stack.md`](context/foundation/tech-stack.md) and [`context/foundation/infrastructure.md`](context/foundation/infrastructure.md) — stack and deployment platform choice
+- [`context/foundation/test-plan.md`](context/foundation/test-plan.md) — risk map, phased test rollout, quality gates, how to add a test
+- [`context/deployment/deploy-plan.md`](context/deployment/deploy-plan.md) — first deployment to Cloudflare Workers
+- [`context/archive/`](context/archive/) — every finished change with its research, plan and review
+
+## Tests
+
+Each test suite addresses a risk from the risk map in `context/foundation/test-plan.md` §2 and names it in its header. The HTTP suites sign in as real (throwaway) users and post the same forms the browser does, against a running app:
+
+| Risk (test-plan §2)                                             | Suites                                                                                                         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| #1 Delete removes more than it should, or without confirmation  | `tests/http/delete-confirmation.test.ts`, `tests/services/delete.test.ts`, `supabase/tests/delete-entries.sql` |
+| #2 A user sees, edits or deletes another user's data (IDOR)     | `tests/http/isolation.test.ts`, `supabase/tests/rls-isolation.sql`                                             |
+| #3 A migration loses or corrupts production data                | `tests/migrations/migrations.test.ts`                                                                          |
+| #4 Search returns wrong results                                 | `tests/http/search.test.ts`, `tests/services/search.test.ts`, `tests/unit/search-match.test.ts`                |
+| #5 Running the tests wipes the developer's local data           | `tests/harness/`                                                                                               |
+| #6 The "best" mark is wrong (two best, lost mark, race on swap) | `tests/services/best.test.ts`, `tests/services/best-concurrency.test.ts`, `supabase/tests/best-substitute.sql` |
+| #7 Bad input gives a 500 or saves a duplicate                   | `tests/http/validation.test.ts`, `tests/services/names.test.ts`, `tests/unit/entry-fields.test.ts`             |
+
+CI (`.github/workflows/ci.yml`) runs lint, unit tests and the build, then all integration suites against a local Supabase stack and a dev server, plus the end-to-end smoke test. A push to `main` deploys only after both jobs pass.
 
 ## Tech Stack
 
 - [Astro](https://astro.build/) v7 - Modern web framework with server-first rendering
 - [React](https://react.dev/) v19 - UI library for interactive components
-- [TypeScript](https://www.typescriptlang.org/) v5 - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first CSS framework
-- [Supabase](https://supabase.com/) - Authentication and backend-as-a-service
+- [TypeScript](https://www.typescriptlang.org/) v6 - Type-safe JavaScript
+- [Tailwind CSS](https://tailwindcss.com/) v4 with [shadcn/ui](https://ui.shadcn.com/) - Utility-first CSS and components
+- [Supabase](https://supabase.com/) - Postgres with Row Level Security, and authentication
 - [Cloudflare Workers](https://workers.cloudflare.com/) - Edge deployment runtime
+- [Vitest](https://vitest.dev/) and pgTAP - Tests
 
 ## Prerequisites
 
-- Node.js v22.14.0 (as specified in `.nvmrc`)
+- Node.js v22.22.3 (as specified in `.nvmrc`)
 - npm (comes with Node.js)
+- Docker, for the local Supabase stack
 
 ## Getting Started
 
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/przeprogramowani/10x-astro-starter.git
-cd 10x-astro-starter
+git clone https://github.com/rszymanski1966/Roman1.git
+cd Roman1
 ```
 
 2. Install dependencies:
@@ -71,11 +116,19 @@ How to add a test: `context/foundation/test-plan.md` §6.
 ```md
 .
 ├── src/
+│ ├── middleware.ts # Resolves the user, guards protected routes
 │ ├── layouts/ # Astro layouts
-│ ├── pages/ # Astro pages
-│ │ └── api/ # API endpoints
-│ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
+│ ├── pages/ # Astro pages (auth/, ingredients/)
+│ │ └── api/ # Form-post endpoints (auth/, ingredients/, substitutes/)
+│ ├── components/ # UI components (Astro & React), ui/ = shadcn
+│ ├── lib/ # Supabase client, auth, input rules, logging
+│ │ └── services/ # Business logic (substitutes.ts)
+│ └── styles/ # Design tokens (global.css)
+├── supabase/
+│ ├── migrations/ # Schema, RLS policies, functions
+│ └── tests/ # pgTAP tests
+├── tests/ # Vitest: unit, services, http, migrations, harness, hooks
+├── context/ # PRD, roadmap, test plan, infrastructure, change history
 ├── public/ # Public assets
 ├── wrangler.jsonc # Cloudflare Workers config
 ```
