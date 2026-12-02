@@ -393,8 +393,8 @@ Nie dotyczy: bez migracji i bez zmian danych.
 
 #### Automated
 
-- [x] 3.1 Formatowanie dokumentów
+- [x] 3.1 Formatowanie dokumentów — eaaf99f
 
 #### Manual
 
-- [x] 3.2 Wpisy w test-plan.md i CLAUDE.md zgadzają się z kodem po fazach 1–2
+- [x] 3.2 Wpisy w test-plan.md i CLAUDE.md zgadzają się z kodem po fazach 1–2 — eaaf99f
