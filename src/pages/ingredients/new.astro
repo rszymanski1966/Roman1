@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { focusRing } from "@/components/ui/focus";
 import { ADD_ERROR_FIELDS, readErrorField } from "@/lib/entry-fields";
 import { listRedirect, parseListView } from "@/lib/list-view";
+import { markLoadFailure } from "@/lib/load-status";
 import { createClient } from "@/lib/supabase";
 import { listCategories, listIngredients } from "@/lib/services/substitutes";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,9 @@ if (!supabase) {
     }
   }
 }
+
+// A failed load answers 503 with the same page (src/lib/load-status.ts).
+markLoadFailure(Astro.response, loadError);
 
 const values = {
   ingredient: echoedIngredientName || prefillIngredientName,

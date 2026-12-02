@@ -6,6 +6,7 @@ import Alert from "@/components/ui/Alert.astro";
 import Card from "@/components/ui/Card.astro";
 import { EDIT_ERROR_FIELDS, readErrorField } from "@/lib/entry-fields";
 import { type ListView, parseListView } from "@/lib/list-view";
+import { markLoadFailure } from "@/lib/load-status";
 import { createClient } from "@/lib/supabase";
 import { getSubstituteForEdit, isUuid, normalizeQuery, parseMatchMode } from "@/lib/services/substitutes";
 import type { SubstituteForEdit } from "@/types";
@@ -37,6 +38,8 @@ if (!supabase) {
   }
 }
 // A malformed id never reaches the database (Postgres would fail with 22P02): not found, like a foreign one.
+// A failed load answers 503 with the same page (src/lib/load-status.ts).
+markLoadFailure(Astro.response, loadError);
 
 // Without a valid view in the URL the save would be rejected (parseListView), so the form falls back to the
 // substitute's own ingredient across all categories.

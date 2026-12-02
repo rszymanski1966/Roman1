@@ -10,6 +10,7 @@ import Card from "@/components/ui/Card.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { focusRing } from "@/components/ui/focus";
 import { resolveCategory, resolveMatchMode, resolveSearchView } from "@/lib/search-view";
+import { markLoadFailure } from "@/lib/load-status";
 import { createClient } from "@/lib/supabase";
 import {
   MATCH_MODE_COOKIE,
@@ -125,6 +126,9 @@ if (!supabase) {
     }
   }
 }
+
+// A failed load answers 503 with the same page (src/lib/load-status.ts).
+markLoadFailure(Astro.response, loadError, substitutesError);
 
 // Builds a URL with the given params in insertion order, leaving out empty values.
 function withParams(path: string, values: Record<string, string | null>): string {
