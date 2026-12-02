@@ -374,27 +374,27 @@ Nie dotyczy: bez migracji i bez zmian danych.
 
 #### Automated
 
-- [x] 2.1 Nowe testy są czerwone przed implementacją
-- [x] 2.2 Test unit wrappera przechodzi
-- [x] 2.3 Test HTTP strony błędu przechodzi
-- [x] 2.4 Pełne testy HTTP przechodzą
-- [x] 2.5 Unit i services przechodzą
-- [x] 2.6 Lint, UI lint i strażnik dostępu przechodzą
-- [x] 2.7 Build przechodzi (przy zatrzymanym npm run dev)
+- [x] 2.1 Nowe testy są czerwone przed implementacją — 00c753c
+- [x] 2.2 Test unit wrappera przechodzi — 00c753c
+- [x] 2.3 Test HTTP strony błędu przechodzi — 00c753c
+- [x] 2.4 Pełne testy HTTP przechodzą — 00c753c
+- [x] 2.5 Unit i services przechodzą — 00c753c
+- [x] 2.6 Lint, UI lint i strażnik dostępu przechodzą — 00c753c
+- [x] 2.7 Build przechodzi (przy zatrzymanym npm run dev) — 00c753c
 
 #### Manual
 
-- [x] 2.8 GET /dev/throw pokazuje 500.astro w jasnym i ciemnym motywie, focus na linku widoczny
-- [x] 2.9 W terminalu dev dokładnie jedna linia [route] na jedno GET /dev/throw
-- [x] 2.10 Tymczasowy throw na chronionej stronie: 500.astro bez przekierowania, jedna linia [route]
-- [x] 2.11 Smoke przechodzi przy działającym dev
+- [x] 2.8 GET /dev/throw pokazuje 500.astro w jasnym i ciemnym motywie, focus na linku widoczny — 00c753c
+- [x] 2.9 W terminalu dev dokładnie jedna linia [route] na jedno GET /dev/throw — 00c753c
+- [x] 2.10 Tymczasowy throw na chronionej stronie: 500.astro bez przekierowania, jedna linia [route] — 00c753c
+- [x] 2.11 Smoke przechodzi przy działającym dev — 00c753c
 
 ### Phase 3: Dokumentacja
 
 #### Automated
 
-- [ ] 3.1 Formatowanie dokumentów
+- [x] 3.1 Formatowanie dokumentów
 
 #### Manual
 
-- [ ] 3.2 Wpisy w test-plan.md i CLAUDE.md zgadzają się z kodem po fazach 1–2
+- [x] 3.2 Wpisy w test-plan.md i CLAUDE.md zgadzają się z kodem po fazach 1–2
