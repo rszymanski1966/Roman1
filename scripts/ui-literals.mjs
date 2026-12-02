@@ -25,6 +25,7 @@ const GUARDED = [
   "src/components/ui/Badge.astro",
   "src/components/ui/focus.ts",
   "src/pages/dev/kitchen-sink.astro",
+  "src/pages/500.astro",
 ];
 
 // Stricter than the /10x-ui pre-audit pattern: also side borders, ring-offset, accent/caret/decoration/placeholder,

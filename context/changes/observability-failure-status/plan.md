@@ -358,36 +358,36 @@ Nie dotyczy: bez migracji i bez zmian danych.
 
 #### Automated
 
-- [x] 1.1 Nowy test HTTP jest czerwony przed zmianą stron (503 oczekiwane, 200 otrzymane)
-- [x] 1.2 Test unit helpera przechodzi
-- [x] 1.3 Nowy test HTTP przechodzi po zmianie stron
-- [x] 1.4 Pełne testy HTTP przechodzą (w tym isolation.test.ts z status < 500 dla cudzych id)
-- [x] 1.5 Unit i services przechodzą bez zmian
-- [x] 1.6 Lint i UI lint przechodzą
+- [x] 1.1 Nowy test HTTP jest czerwony przed zmianą stron (503 oczekiwane, 200 otrzymane) — 3143f38
+- [x] 1.2 Test unit helpera przechodzi — 3143f38
+- [x] 1.3 Nowy test HTTP przechodzi po zmianie stron — 3143f38
+- [x] 1.4 Pełne testy HTTP przechodzą (w tym isolation.test.ts z status < 500 dla cudzych id) — 3143f38
+- [x] 1.5 Unit i services przechodzą bez zmian — 3143f38
+- [x] 1.6 Lint i UI lint przechodzą — 3143f38
 
 #### Manual
 
-- [x] 1.7 Strona edit-substitute z zepsutym wierszem wygląda tak samo, w DevTools status 503
-- [x] 1.8 W terminalu dev jedna linia [db] getSubstituteForEdit broken invariant, bez nowych linii ze strony
+- [x] 1.7 Strona edit-substitute z zepsutym wierszem wygląda tak samo, w DevTools status 503 — 3143f38
+- [x] 1.8 W terminalu dev jedna linia [db] getSubstituteForEdit broken invariant, bez nowych linii ze strony — 3143f38
 
 ### Phase 2: Log wyjątków trasy i 500.astro
 
 #### Automated
 
-- [ ] 2.1 Nowe testy są czerwone przed implementacją
-- [ ] 2.2 Test unit wrappera przechodzi
-- [ ] 2.3 Test HTTP strony błędu przechodzi
-- [ ] 2.4 Pełne testy HTTP przechodzą
-- [ ] 2.5 Unit i services przechodzą
-- [ ] 2.6 Lint, UI lint i strażnik dostępu przechodzą
-- [ ] 2.7 Build przechodzi (przy zatrzymanym npm run dev)
+- [x] 2.1 Nowe testy są czerwone przed implementacją
+- [x] 2.2 Test unit wrappera przechodzi
+- [x] 2.3 Test HTTP strony błędu przechodzi
+- [x] 2.4 Pełne testy HTTP przechodzą
+- [x] 2.5 Unit i services przechodzą
+- [x] 2.6 Lint, UI lint i strażnik dostępu przechodzą
+- [x] 2.7 Build przechodzi (przy zatrzymanym npm run dev)
 
 #### Manual
 
-- [ ] 2.8 GET /dev/throw pokazuje 500.astro w jasnym i ciemnym motywie, focus na linku widoczny
-- [ ] 2.9 W terminalu dev dokładnie jedna linia [route] na jedno GET /dev/throw
-- [ ] 2.10 Tymczasowy throw na chronionej stronie: 500.astro bez przekierowania, jedna linia [route]
-- [ ] 2.11 Smoke przechodzi przy działającym dev
+- [x] 2.8 GET /dev/throw pokazuje 500.astro w jasnym i ciemnym motywie, focus na linku widoczny
+- [x] 2.9 W terminalu dev dokładnie jedna linia [route] na jedno GET /dev/throw
+- [x] 2.10 Tymczasowy throw na chronionej stronie: 500.astro bez przekierowania, jedna linia [route]
+- [x] 2.11 Smoke przechodzi przy działającym dev
 
 ### Phase 3: Dokumentacja
 
