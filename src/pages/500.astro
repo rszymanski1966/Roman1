@@ -1,0 +1,26 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Card from "@/components/ui/Card.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { focusRing } from "@/components/ui/focus";
+import { cn } from "@/lib/utils";
+
+// Astro renders this page in place of the empty 500 that src/lib/route-errors.ts returns after a route threw (the
+// [route] line is already logged). No database, no user and no error text (Astro.props is not read), so the page
+// itself does not throw and never shows the error's message or stack.
+---
+
+<Layout title="Błąd serwera">
+  <div class="bg-kitchen flex min-h-screen items-center justify-center p-4">
+    <Card
+      data-error-page="500"
+      class="w-full max-w-md rounded-2xl border-border bg-card/70 p-8 text-center text-foreground shadow-sm backdrop-blur-xl"
+    >
+      <h1 class="mb-3 text-2xl font-bold text-foreground">Coś poszło nie tak</h1>
+      <p class="mb-6 text-muted-foreground">Nie udało się wyświetlić tej strony. Spróbuj ponownie za chwilę.</p>
+      <a href="/" class:list={cn(buttonVariants(), focusRing)}>
+        Wróć na stronę główną
+      </a>
+    </Card>
+  </div>
+</Layout>

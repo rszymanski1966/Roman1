@@ -1,0 +1,11 @@
+---
+// Dev-only route that always throws, so tests/http/route-error.test.ts can check the whole chain: the exception, the
+// middleware's [route] line, the empty 500 and src/pages/500.astro in its place. 404 in production.
+// The rule crashes on a top-level return in Astro frontmatter (no enclosing function), so it is off for this file.
+/* eslint @typescript-eslint/no-misused-promises: "off" */
+if (!import.meta.env.DEV) {
+  return new Response(null, { status: 404 });
+}
+
+throw new Error("dev/throw: intentional route error");
+---

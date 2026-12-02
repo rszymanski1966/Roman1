@@ -57,6 +57,20 @@ export async function listAllUsers(): Promise<User[]> {
   }
 }
 
+/**
+ * A confirmed account that never signs in: it only has to exist in auth.users (e.g. as the owner of a row another
+ * account's fixture points at). No GoTrue sign-in, so it does not count towards the local sign_in_sign_ups limit.
+ * Same e-mail pattern as createTestUser, so the sweep removes it.
+ */
+export async function createBareTestUser(label: string): Promise<{ id: string; email: string }> {
+  if (!LABEL_RE.test(label)) throw new Error(`Niepoprawna etykieta konta testowego: "${label}" (a-z, 0-9, myślniki).`);
+  const email = `vitest-${runId}-${label}@example.test`;
+  const password = `${randomBytes(18).toString("base64url")}Aa1!`;
+  const created = await adminClient().auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error) throw new Error(`Nie udało się utworzyć konta ${email}: ${created.error.message}`);
+  return { id: created.data.user.id, email };
+}
+
 /** A confirmed account with a random password, and a publishable-key client signed in as it. */
 export async function createTestUser(label: string): Promise<TestUser> {
   if (!LABEL_RE.test(label)) throw new Error(`Niepoprawna etykieta konta testowego: "${label}" (a-z, 0-9, myślniki).`);
