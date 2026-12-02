@@ -3,7 +3,7 @@
 // Risk: without it a thrown route leaves only Astro's own unprefixed stack string and an empty 500, so Workers Logs
 // shows no method, path or route pattern for the failure (audit
 // context/audits/observability/2026-11-26_auth-writes-lookup.md P3 :120, fix order §6 item 5 :130).
-// Oracle: context/changes/observability-failure-status/plan.md ("plan" below), Phase 2, Changes Required 1 and 2.
+// Oracle: context/archive/2026-12-02-observability-failure-status/plan.md ("plan" below), Phase 2, Changes Required 1 and 2.
 // Every row names its source. Expected values are literals, never built by the code under test.
 // The wiring in src/middleware.ts has no unit test (Vitest does not resolve astro:*); tests/http/route-error.test.ts
 // checks the whole chain over HTTP.
