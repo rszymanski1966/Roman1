@@ -9,12 +9,13 @@
 // middleware (logRouteError, through src/lib/route-errors.ts).
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
-// failed sign-outs (logAuthError) are console.error; rate limits, dead sessions and sign-in/sign-up codes outside
-// the message table (logAuthExpected) are console.warn. A body that is not form data (logBadForm) and rejected form
-// fields (logInvalidFields, the field names only) are console.warn; a body server code read before readForm
-// (logBodyAlreadyRead) is console.error. Missing Supabase secrets (logMissingSupabaseConfig) are console.error, once
-// per isolate: a module-level flag, so every new Workers isolate logs the line again, then stays quiet. An exception
-// thrown in a route (logRouteError) is console.error.
+// failed sign-outs (logAuthError) are console.error, and so is a GoTrue response the code assumes cannot happen
+// (logAuthInvariant, e.g. a sign-up with neither a user nor a session); rate limits, dead sessions and
+// sign-in/sign-up codes outside the message table (logAuthExpected) are console.warn. A body that is not form data
+// (logBadForm) and rejected form fields (logInvalidFields, the field names only) are console.warn; a body server code
+// read before readForm (logBodyAlreadyRead) is console.error. Missing Supabase secrets (logMissingSupabaseConfig) are
+// console.error, once per isolate: a module-level flag, so every new Workers isolate logs the line again, then stays
+// quiet. An exception thrown in a route (logRouteError) is console.error.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -137,6 +138,15 @@ export function logAuthError(
   const cause =
     message !== undefined ? { step, name, status, code, message, path } : { step, name, status, code, path };
   console.error(new Error(text, { cause }));
+}
+
+/**
+ * One error line for a GoTrue response the code assumes cannot happen, without an AuthError (e.g. a sign-up that
+ * returned neither a user nor a session): `[auth] <step> broken invariant: <reason> path=…`. `reason` is a fixed
+ * text from the code, never data; `path` is the endpoint's fixed route.
+ */
+export function logAuthInvariant(step: AuthStep, reason: string, path: string): void {
+  console.error(new Error(`[auth] ${step} broken invariant: ${reason} path=${path}`));
 }
 
 /**
