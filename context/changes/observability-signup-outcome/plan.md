@@ -214,23 +214,23 @@ Brak zmian w bazie. Zmienia się kontrakt endpointu (cel 302), który przytrzymu
 
 #### Automated
 
-- [x] 1.1 Nowy test unit jest czerwony przed implementacją (brak `signUpOutcome`)
-- [x] 1.2 Nowy test unit zielony: `npx vitest run --project unit tests/unit/signup-outcome.test.ts`
-- [x] 1.3 Cały projekt unit zielony: `npm run test:unit`
-- [x] 1.4 Lint przechodzi: `npm run lint`
+- [x] 1.1 Nowy test unit jest czerwony przed implementacją (brak `signUpOutcome`) — d0ae6cd
+- [x] 1.2 Nowy test unit zielony: `npx vitest run --project unit tests/unit/signup-outcome.test.ts` — d0ae6cd
+- [x] 1.3 Cały projekt unit zielony: `npm run test:unit` — d0ae6cd
+- [x] 1.4 Lint przechodzi: `npm run lint` — d0ae6cd
 
 ### Phase 2: Endpoint, strona i kontrakty
 
 #### Automated
 
-- [ ] 2.1 Nowy test HTTP jest czerwony przed zmianą strony (przy działającym `npm run dev`)
-- [ ] 2.2 Nowy test HTTP zielony: `npx vitest run --project http tests/http/confirm-email.test.ts`
-- [ ] 2.3 Cały projekt http zielony: `npm run test:http`
-- [ ] 2.4 Smoke zielony z nowymi krokami: `BASE_URL=http://localhost:4321 npm run smoke`
-- [ ] 2.5 Unit i lint: `npm run test:unit`, `npm run lint`, `npm run lint:ui`
-- [ ] 2.6 Build przechodzi (przy zatrzymanym dev): `npm run build`
+- [x] 2.1 Nowy test HTTP jest czerwony przed zmianą strony (przy działającym `npm run dev`)
+- [x] 2.2 Nowy test HTTP zielony: `npx vitest run --project http tests/http/confirm-email.test.ts`
+- [x] 2.3 Cały projekt http zielony: `npm run test:http`
+- [x] 2.4 Smoke zielony z nowymi krokami: `BASE_URL=http://localhost:4321 npm run smoke`
+- [x] 2.5 Unit i lint: `npm run test:unit`, `npm run lint`, `npm run lint:ui`
+- [x] 2.6 Build przechodzi (przy zatrzymanym dev): `npm run build`
 
 #### Manual
 
-- [ ] 2.7 Rejestracja nowym kontem w przeglądarce (lokalnie) kończy się na `/` jako zalogowany, bez strony „Sprawdź skrzynkę”
-- [ ] 2.8 Ręczne wejście na `/auth/confirm-email` pokazuje neutralną treść z linkiem do logowania
+- [x] 2.7 Rejestracja nowym kontem w przeglądarce (lokalnie) kończy się na `/` jako zalogowany, bez strony „Sprawdź skrzynkę”
+- [x] 2.8 Ręczne wejście na `/auth/confirm-email` pokazuje neutralną treść z linkiem do logowania

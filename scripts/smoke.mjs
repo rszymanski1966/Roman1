@@ -156,8 +156,12 @@ const steps = [
   [
     "signup creates account",
     () => request("/api/auth/signup", { method: "POST", form: { email, password, confirmPassword: password } }),
-    { status: 302, location: "/auth/confirm-email" },
+    // "Confirm email" is off (supabase/config.toml), so signUp returns a session: home, never an /auth/ page (the
+    // location is matched as a prefix, so "/" alone would pass any path).
+    { status: 302, location: "/", locationExcludes: "/auth/" },
   ],
+  // The session cookies from signUp reached the response: the protected page renders before any sign-in.
+  ["dashboard renders right after signup", () => request("/dashboard"), { status: 200 }],
   [
     "signin rejects wrong password",
     () => request("/api/auth/signin", { method: "POST", form: { email, password: "wrong" } }),
@@ -643,7 +647,7 @@ const steps = [
         cookies: jarB,
         form: { email: emailB, password, confirmPassword: password },
       }),
-    { status: 302, location: "/auth/confirm-email" },
+    { status: 302, location: "/", locationExcludes: "/auth/" },
   ],
   [
     "signin accepts account B",

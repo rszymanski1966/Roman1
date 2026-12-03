@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { reportAuthError } from "@/lib/auth";
+import { reportAuthError, signUpOutcome } from "@/lib/auth";
 import { readCredentials } from "@/lib/auth-fields";
 import { readForm } from "@/lib/form-body";
 import { createClient } from "@/lib/supabase";
@@ -25,12 +25,18 @@ export const POST: APIRoute = async (context) => {
   if (!supabase) {
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent("Baza danych nie jest skonfigurowana.")}`);
   }
-  const { error } = await supabase.auth.signUp(credentials);
+  const { data, error } = await supabase.auth.signUp(credentials);
 
   if (error) {
     // Logged by kind and turned into a Polish message; GoTrue's own message is never shown or logged.
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent(reportAuthError("signUp", error, ROUTE))}`);
   }
 
-  return context.redirect("/auth/confirm-email");
+  // Where to go comes from what GoTrue returned: a session → / (already signed in), a user without one → the
+  // check-your-inbox page; neither is logged as a broken invariant and goes back to the form.
+  const outcome = signUpOutcome(data, ROUTE);
+  if ("error" in outcome) {
+    return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent(outcome.error)}`);
+  }
+  return context.redirect(outcome.location);
 };
