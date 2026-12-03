@@ -1,21 +1,17 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 
-const isAutoConfirmed = import.meta.env.DEV;
-
-const content = isAutoConfirmed
-  ? {
-      emoji: "✅",
-      heading: "Rejestracja zakończona",
-      description: "Twoje konto zostało utworzone. Możesz się teraz zalogować.",
-      linkText: "Przejdź do logowania",
-    }
-  : {
-      emoji: "📧",
-      heading: "Sprawdź swoją skrzynkę",
-      description: "Wysłaliśmy link potwierdzający na Twój adres e-mail. Kliknij go, aby aktywować konto.",
-      linkText: "Wróć do logowania",
-    };
+// The page after a sign-up that returned a user without a session ("Confirm email" on). One text for a new address and
+// for an existing one GoTrue hides behind an obfuscated user, so the page never tells whether an account exists. A
+// sign-up with a session goes to / instead (signUpOutcome in src/lib/auth.ts).
+const content = {
+  emoji: "📧",
+  heading: "Sprawdź swoją skrzynkę",
+  description:
+    "Jeśli to nowe konto, wysłaliśmy link potwierdzający na Twój adres e-mail. Kliknij go, aby aktywować konto. " +
+    "Jeśli konto z tym adresem już istnieje, nowego linku nie wyślemy — zaloguj się.",
+  linkText: "Przejdź do logowania",
+};
 ---
 
 <Layout title={content.heading}>

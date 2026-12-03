@@ -11,8 +11,10 @@
 //   user errors) logs nothing, any other code or none is rejected_unknown → console.warn (impl-review F2); for signOut
 //   console.error without the message for signOut (auth-js already treats 401/403/404 as success), except a
 //   rejected refresh of an expired session (DEAD_REFRESH_CODES): the user is signed out, so session_dead → console.warn.
-import type { AuthError, SupabaseClient, User } from "@supabase/supabase-js";
-import { type AuthStep, logAuthError, logAuthExpected } from "@/lib/log";
+// A sign-up without an error (signUpOutcome) logs nothing, except a response with neither a user nor a session
+// (logAuthInvariant → console.error); context/changes/observability-signup-outcome/plan.md.
+import type { AuthError, Session, SupabaseClient, User } from "@supabase/supabase-js";
+import { type AuthStep, logAuthError, logAuthExpected, logAuthInvariant } from "@/lib/log";
 
 export const AUTH_OUTAGE_MESSAGE = "Usługa logowania jest chwilowo niedostępna. Spróbuj za chwilę.";
 
@@ -127,4 +129,22 @@ export function reportAuthError(step: FormAuthStep, error: AuthError, path: stri
   // A code outside the table can be a configuration fault (sign-ups off, provider disabled), not a user error.
   logAuthExpected(step, "rejected_unknown", error, path);
   return FALLBACK_MESSAGES[step];
+}
+
+/** Where a sign-up without a GoTrue error sends the user, or the Polish message for the form's `?error=`. */
+export type SignUpOutcome = { location: "/" | "/auth/confirm-email" } | { error: string };
+
+/**
+ * The outcome of a sign-up that returned no error, from what GoTrue returned (never from the build mode):
+ * - a session ("Confirm email" off): the user is already signed in (@supabase/ssr set the cookies inside signUp) → "/";
+ * - a user without a session ("Confirm email" on): a new address, or an existing one GoTrue hides behind an obfuscated
+ *   user; both go to the same neutral page, so the page never tells whether an account exists → "/auth/confirm-email";
+ * - neither: a response the code assumes cannot happen → one console.error under `path` and the sign-up fallback.
+ * Expected outcomes log nothing.
+ */
+export function signUpOutcome(data: { user: User | null; session: Session | null }, path: string): SignUpOutcome {
+  if (data.session) return { location: "/" };
+  if (data.user) return { location: "/auth/confirm-email" };
+  logAuthInvariant("signUp", "no user and no session", path);
+  return { error: FALLBACK_MESSAGES.signUp };
 }
