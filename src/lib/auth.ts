@@ -12,7 +12,7 @@
 //   console.error without the message for signOut (auth-js already treats 401/403/404 as success), except a
 //   rejected refresh of an expired session (DEAD_REFRESH_CODES): the user is signed out, so session_dead → console.warn.
 // A sign-up without an error (signUpOutcome) logs nothing, except a response with neither a user nor a session
-// (logAuthInvariant → console.error); context/changes/observability-signup-outcome/plan.md.
+// (logAuthInvariant → console.error); context/archive/2026-12-03-observability-signup-outcome/plan.md.
 import type { AuthError, Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { type AuthStep, logAuthError, logAuthExpected, logAuthInvariant } from "@/lib/log";
 

@@ -2,10 +2,10 @@
 // Risk: the page after sign-up was chosen by import.meta.env.DEV, not by what signUp returned, so in production
 // (DEV false, "Confirm email" off) every new user read "check your inbox" while already signed in and no mail was sent,
 // with no trace (audit context/audits/observability/2026-11-26_auth-writes-lookup.md §5 Auth A6).
-// Oracle: context/changes/observability-signup-outcome/plan.md ("plan" below), Desired End State and Phase 1: a session
-// → "/", a user without a session → "/auth/confirm-email" (a new and an existing address alike, no log), neither →
-// one console.error line and the Polish fallback message. Expected values are literals, never built by the code under
-// test.
+// Oracle: context/archive/2026-12-03-observability-signup-outcome/plan.md ("plan" below), Desired End State and
+// Phase 1: a session → "/", a user without a session → "/auth/confirm-email" (a new and an existing address alike, no
+// log), neither → one console.error line and the Polish fallback message. Expected values are literals, never built by
+// the code under test.
 // The response shapes follow the auth-js 2.116.0 source and its signUp documentation
 // (node_modules/@supabase/auth-js/src/GoTrueClient.ts:874-881, :1083-1096; lib/fetch.ts:253-267). Only the "session"
 // shape is confirmed against the real stack (scripts/smoke.mjs signs up with "Confirm email" off); the two shapes
