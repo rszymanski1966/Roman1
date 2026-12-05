@@ -1,7 +1,7 @@
 ---
 change_id: observability-single-client
 title: Observability single client
-status: implementing
+status: implemented
 created: 2026-12-05
 updated: 2026-12-05
 ---

@@ -366,9 +366,9 @@ Brak zmian w bazie. Deploy samego Workera; ciasteczka użytkowników bez zmian f
 
 #### Automated
 
-- [x] 3.1 `npx prettier --check CLAUDE.md context/foundation/test-plan.md` przechodzi
-- [x] 3.2 `npm run test:unit` i `npm run lint` przechodzą
+- [x] 3.1 `npx prettier --check CLAUDE.md context/foundation/test-plan.md` przechodzi — 560f089
+- [x] 3.2 `npm run test:unit` i `npm run lint` przechodzą — 560f089
 
 #### Manual
 
-- [x] 3.3 Opis w CLAUDE.md zgadza się z kodem (`src/lib/supabase.ts`, `src/middleware.ts`, `scripts/db-access.mjs`)
+- [x] 3.3 Opis w CLAUDE.md zgadza się z kodem (`src/lib/supabase.ts`, `src/middleware.ts`, `scripts/db-access.mjs`) — 560f089
