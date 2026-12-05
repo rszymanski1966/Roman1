@@ -352,23 +352,23 @@ Brak zmian w bazie. Deploy samego Workera; ciasteczka użytkowników bez zmian f
 
 #### Automated
 
-- [x] 2.1 Nowe przypadki w `tests/scripts/db-access.test.ts` przechodzą, a `npm run lint:db-access` przechodzi na repo: `npm test`
-- [x] 2.2 Testy blokady (a)–(d) przechodzą: `npm run test:unit`
-- [x] 2.3 `npm run lint` przechodzi
-- [x] 2.4 `npm run test:http` i smoke przechodzą bez zmian
+- [x] 2.1 Nowe przypadki w `tests/scripts/db-access.test.ts` przechodzą, a `npm run lint:db-access` przechodzi na repo: `npm test` — 04b09e6
+- [x] 2.2 Testy blokady (a)–(d) przechodzą: `npm run test:unit` — 04b09e6
+- [x] 2.3 `npm run lint` przechodzi — 04b09e6
+- [x] 2.4 `npm run test:http` i smoke przechodzą bez zmian — 04b09e6
 
 #### Manual
 
-- [x] 2.5 Tymczasowe `await Astro.locals.supabase?.auth.signOut({ scope: "local" })` na początku frontmattera `index.astro` (cofnięte po sprawdzeniu): zalogowany widzi alert z ogólnym błędem i status 503, a nie „Nie masz jeszcze żadnych składników”; w konsoli dev jedna linia `[auth] getSession broken invariant: query without session path=/ingredients` i linie `[db] … code=session_lost`
-- [x] 2.6 Tymczasowy import `@/lib/supabase` w jednej stronie: `npm run lint:db-access` pada z komunikatem o `locals.supabase` (cofnięte)
+- [x] 2.5 Tymczasowe `await Astro.locals.supabase?.auth.signOut({ scope: "local" })` na początku frontmattera `index.astro` (cofnięte po sprawdzeniu): zalogowany widzi alert z ogólnym błędem i status 503, a nie „Nie masz jeszcze żadnych składników”; w konsoli dev jedna linia `[auth] getSession broken invariant: query without session path=/ingredients` i linie `[db] … code=session_lost` — 04b09e6
+- [x] 2.6 Tymczasowy import `@/lib/supabase` w jednej stronie: `npm run lint:db-access` pada z komunikatem o `locals.supabase` (cofnięte) — 04b09e6
 
 ### Phase 3: Dokumentacja
 
 #### Automated
 
-- [ ] 3.1 `npx prettier --check CLAUDE.md context/foundation/test-plan.md` przechodzi
-- [ ] 3.2 `npm run test:unit` i `npm run lint` przechodzą
+- [x] 3.1 `npx prettier --check CLAUDE.md context/foundation/test-plan.md` przechodzi
+- [x] 3.2 `npm run test:unit` i `npm run lint` przechodzą
 
 #### Manual
 
-- [ ] 3.3 Opis w CLAUDE.md zgadza się z kodem (`src/lib/supabase.ts`, `src/middleware.ts`, `scripts/db-access.mjs`)
+- [x] 3.3 Opis w CLAUDE.md zgadza się z kodem (`src/lib/supabase.ts`, `src/middleware.ts`, `scripts/db-access.mjs`)
