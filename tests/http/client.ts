@@ -32,9 +32,76 @@ function relativeLocation(raw: string | null): string {
   return url.origin === new URL(BASE_URL).origin ? `${url.pathname}${url.search}${url.hash}` : url.href;
 }
 
+// The Supabase session cookie, whole (`sb-<ref>-auth-token`) or as a chunk (`.0`, `.1`…); never the PKCE
+// `-code-verifier`.
+const SESSION_COOKIE = /^(sb-.+-auth-token)(?:\.(\d+))?$/;
+
+// @supabase/ssr's encoding of the session cookie value (ssr/dist/module/cookies.js: BASE64_PREFIX + base64url(JSON)).
+const BASE64_PREFIX = "base64-";
+
+interface StoredSession {
+  // The cookie name without a chunk suffix.
+  name: string;
+  session: Record<string, unknown> & { expires_at: number };
+}
+
 /** One browser-like session: its own cookies, sent with every request and updated from every response. */
 export class HttpSession {
   private readonly cookies = new Map<string, string>();
+
+  /** A second browser with the same cookies, i.e. the same signed-in session without a new sign-in. */
+  copy(): HttpSession {
+    const copy = new HttpSession();
+    for (const [name, value] of this.cookies) copy.cookies.set(name, value);
+    return copy;
+  }
+
+  /** `expires_at` (seconds) of the Supabase session in this jar; null without a session cookie. */
+  sessionExpiresAt(): number | null {
+    return this.readSession()?.session.expires_at ?? null;
+  }
+
+  /**
+   * Rewrites `expires_at` (seconds) of the Supabase session in this jar, e.g. into the past to make the server refresh
+   * it. Reads the whole or chunked cookie and writes it back as one unchunked `base64-` cookie.
+   */
+  setSessionExpiresAt(expiresAt: number): void {
+    const stored = this.readSession();
+    if (!stored) throw new Error("Brak ciasteczka sesji Supabase w tej sesji HTTP.");
+    for (const name of [...this.cookies.keys()]) {
+      if (SESSION_COOKIE.exec(name)?.[1] === stored.name) this.cookies.delete(name);
+    }
+    const json = JSON.stringify({ ...stored.session, expires_at: expiresAt });
+    this.cookies.set(stored.name, BASE64_PREFIX + Buffer.from(json, "utf8").toString("base64url"));
+  }
+
+  private readSession(): StoredSession | null {
+    const parts = new Map<string, { whole?: string; chunks: Map<number, string> }>();
+    for (const [name, value] of this.cookies) {
+      const match = SESSION_COOKIE.exec(name);
+      if (!match) continue;
+      const entry = parts.get(match[1]) ?? { chunks: new Map<number, string>() };
+      if (name === match[1]) entry.whole = value;
+      else entry.chunks.set(Number(match[2]), value);
+      parts.set(match[1], entry);
+    }
+    if (parts.size === 0) return null;
+    if (parts.size > 1) throw new Error(`Więcej niż jedno ciasteczko sesji Supabase: ${[...parts.keys()].join(", ")}`);
+    const [[name, entry]] = [...parts];
+    // @supabase/ssr reads the whole cookie first and the chunks only without it (combineChunks).
+    let raw = entry.whole;
+    if (raw === undefined) {
+      raw = "";
+      for (let index = 0; entry.chunks.has(index); index += 1) raw += entry.chunks.get(index) ?? "";
+    }
+    const value = decodeURIComponent(raw);
+    const json = value.startsWith(BASE64_PREFIX)
+      ? Buffer.from(value.slice(BASE64_PREFIX.length), "base64url").toString("utf8")
+      : value;
+    const session = JSON.parse(json) as Record<string, unknown>;
+    if (typeof session.expires_at !== "number") throw new Error(`Sesja w ciasteczku ${name} nie ma expires_at.`);
+    return { name, session: session as StoredSession["session"] };
+  }
 
   get(path: string): Promise<HttpResponse> {
     return this.request("GET", path);

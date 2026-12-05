@@ -2,7 +2,6 @@ import type { APIRoute } from "astro";
 import { reportAuthError } from "@/lib/auth";
 import { readCredentials } from "@/lib/auth-fields";
 import { readForm } from "@/lib/form-body";
-import { createClient } from "@/lib/supabase";
 
 const FORM_PAGE = "/auth/signin";
 // The route this endpoint answers, as it goes to the log (never the query).
@@ -20,7 +19,7 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent(credentials.error)}`);
   }
 
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(`${FORM_PAGE}?error=${encodeURIComponent("Baza danych nie jest skonfigurowana.")}`);
   }

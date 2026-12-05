@@ -9,7 +9,6 @@ import { focusRing } from "@/components/ui/focus";
 import { ADD_ERROR_FIELDS, readErrorField } from "@/lib/entry-fields";
 import { listRedirect, parseListView } from "@/lib/list-view";
 import { markLoadFailure } from "@/lib/load-status";
-import { createClient } from "@/lib/supabase";
 import { listCategories, listIngredients } from "@/lib/services/substitutes";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
@@ -36,7 +35,7 @@ let ingredientNames: string[] = [];
 let loadError: string | null = null;
 let prefillIngredientName = "";
 
-const supabase = createClient(Astro.request.headers, Astro.cookies);
+const supabase = Astro.locals.supabase;
 if (!supabase) {
   loadError = "Baza danych nie jest skonfigurowana.";
 } else {

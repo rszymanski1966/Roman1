@@ -4,9 +4,9 @@
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
 // Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
 // GoTrue errors reach these functions), "[form]" for a POST body that is not form data or a hidden field the endpoint
-// rejects (the list view, is_best), "[config]" for a Supabase client createClient could not create because a secret
-// is missing (logMissingSupabaseConfig, once per isolate), "[route]" for an exception thrown in a route or in the
-// middleware (logRouteError, through src/lib/route-errors.ts).
+// rejects (the list view, is_best), "[config]" for a Supabase client authenticateRequest could not create because a
+// secret is missing (logMissingSupabaseConfig, once per isolate), "[route]" for an exception thrown in a route or in
+// the middleware (logRouteError, through src/lib/route-errors.ts).
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
 // failed sign-outs (logAuthError) are console.error, and so is a GoTrue response the code assumes cannot happen
@@ -68,11 +68,11 @@ export function logInvariant(op: string, reason: string, ids: LogIds = {}): void
 }
 
 // Set by the first logMissingSupabaseConfig line. The module is evaluated once per Workers isolate, so the line
-// shows up once per isolate, not on every request (the middleware calls createClient on each one).
+// shows up once per isolate, not on every request (the middleware calls authenticateRequest on each one).
 let missingSupabaseConfigLogged = false;
 
 /**
- * One error line, once per isolate, for a Supabase client createClient did not create:
+ * One error line, once per isolate, for a Supabase client authenticateRequest did not create:
  * `[config] Supabase client not created: missing <name>[, <name>]`. `missing` holds the names of the missing
  * variables (SUPABASE_URL, SUPABASE_KEY), never their values.
  */

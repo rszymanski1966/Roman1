@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { createClient } from "@/lib/supabase";
 import {
   type EditErrorField,
   ERROR_FIELD_PARAM,
@@ -53,7 +52,7 @@ function formRedirect(
 
 /** Saves the edited name, ratio and notes of a substitute, then returns to the list view it was opened from. */
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(listRedirect(null, { error: "Baza danych nie jest skonfigurowana." }));
   }

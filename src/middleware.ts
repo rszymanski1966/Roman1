@@ -1,9 +1,9 @@
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
-import { SUPABASE_URL } from "astro:env/server";
-import { AUTH_OUTAGE_MESSAGE, authCookieName, readUser } from "@/lib/auth";
+import { SUPABASE_KEY, SUPABASE_URL } from "astro:env/server";
+import { AUTH_OUTAGE_MESSAGE } from "@/lib/auth";
 import { isErrorRender, withRouteErrorLog } from "@/lib/route-errors";
-import { createClient } from "@/lib/supabase";
+import { authenticateRequest } from "@/lib/supabase";
 
 const PROTECTED_ROUTES = ["/dashboard", "/ingredients"];
 
@@ -12,25 +12,19 @@ async function handle(context: APIContext, next: MiddlewareNext): Promise<Respon
   // redirect of a protected route there, so the error page is shown as it is.
   if (isErrorRender(context.routePattern)) {
     context.locals.user = null;
+    context.locals.supabase = null;
     return next();
   }
 
-  const supabase = createClient(context.request.headers, context.cookies);
-
+  // One client per request: it resolves the user here, and pages and endpoints query with it (locals.supabase).
   // An outage of GoTrue is logged by readUser; it only changes the redirect of a protected route.
-  let outage = false;
-  // createClient returns a client only when SUPABASE_URL is set.
-  if (supabase && SUPABASE_URL) {
-    const result = await readUser(supabase, {
-      pathname: context.url.pathname,
-      cookieHeader: context.request.headers.get("Cookie"),
-      sessionCookieName: authCookieName(SUPABASE_URL),
-    });
-    context.locals.user = result.user;
-    outage = result.outage;
-  } else {
-    context.locals.user = null;
-  }
+  const { supabase, user, outage } = await authenticateRequest(
+    { url: SUPABASE_URL, key: SUPABASE_KEY },
+    { headers: context.request.headers, pathname: context.url.pathname },
+    context.cookies,
+  );
+  context.locals.supabase = supabase;
+  context.locals.user = user;
 
   if (PROTECTED_ROUTES.some((route) => context.url.pathname.startsWith(route))) {
     if (!context.locals.user) {

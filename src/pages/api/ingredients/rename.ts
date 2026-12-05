@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { createClient } from "@/lib/supabase";
 import { MAX_NAME, charLength, truncate } from "@/lib/entry-fields";
 import { readForm } from "@/lib/form-body";
 import { type ListView, listRedirect, readListView, setListViewParams } from "@/lib/list-view";
@@ -28,7 +27,7 @@ function formRedirect(ingredientId: string, view: ListView, name: string, messag
 
 /** Renames an ingredient (in every category), then returns to the list view it was opened from. */
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(listRedirect(null, { error: "Baza danych nie jest skonfigurowana." }));
   }
