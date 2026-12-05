@@ -57,6 +57,18 @@ function expiredSession() {
   };
 }
 
+// A session whose access token is valid for another hour: getUser() sends it as it is, nothing refreshes.
+function validSession() {
+  return {
+    access_token: FRESH_ACCESS_TOKEN,
+    refresh_token: FRESH_REFRESH_TOKEN,
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: USER,
+  };
+}
+
 // GoTrue's answer to a successful refresh: auth-js computes expires_at from expires_in.
 function freshSession() {
   return {
@@ -68,10 +80,10 @@ function freshSession() {
   };
 }
 
-// The Cookie header of a browser that comes back after more than an hour: @supabase/ssr's encoding
+// The Cookie header of a browser that comes back after more than an hour (by default): @supabase/ssr's encoding
 // `base64-<base64url(JSON)>` (ssr/dist/module/cookies.js:444-445), one chunk, plus a cookie of another kind.
-function requestHeaders(): Headers {
-  const value = `base64-${Buffer.from(JSON.stringify(expiredSession())).toString("base64url")}`;
+function requestHeaders(session: object = expiredSession()): Headers {
+  const value = `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
   return new Headers({ Cookie: `theme=light; ${SESSION_COOKIE_NAME}=${value}` });
 }
 
@@ -307,5 +319,127 @@ describe("no configuration", () => {
     expect(ourLines("error")).toEqual([line]);
     expect(ourLines("warn")).toEqual([]);
     expect(libraryLines()).toEqual([]);
+  });
+});
+
+// plan, Phase 2 change 2: the request client's transport never sends a PostgREST query without the session once the
+// middleware resolved a user; the query gets a PostgREST-shaped 401 (code session_lost), the service its usual error
+// path, and the request one [auth] line. Anonymous requests and a valid session are not touched (changes 2 and 3).
+// The condition has two branches: no Authorization, or the API key as the bearer. supabase-js 2.116 sends
+// `Bearer <key>` on a PostgREST call without a session, also for an sb_publishable_ key (fetchWithAuth sets
+// omitApiKeyAsBearer only for functions, supabase-js dist/index.mjs:672-673), so (a) covers that branch; (d) covers a
+// key-only request without Authorization by sending one through the client's own transport.
+describe("query without session on a signed-in request (Phase 2)", () => {
+  const AUTH_LINE = "[auth] getSession broken invariant: query without session path=/ingredients";
+  const DB_LINE = '[db] listIngredients failed: code=session_lost status=401 message="query without session"';
+  const SESSION_LOST = { code: "session_lost", message: "query without session", details: null, hint: null };
+
+  // plan, Phase 2 change 3 (a): the session the first refresh returns has already expired (the clocks of GoTrue and
+  // the Worker apart), so the query's getSession() refreshes again, the 429 makes auth-js drop the session, and
+  // supabase-js would send the query with the key.
+  function sessionLostRoutes(): Routes {
+    let refreshes = 0;
+    return {
+      "POST /auth/v1/token": () => {
+        refreshes += 1;
+        return refreshes === 1
+          ? json(200, { ...freshSession(), expires_at: Math.floor(Date.now() / 1000) - 60 }, GOTRUE_HEADERS)
+          : json(429, { code: "over_request_rate_limit", message: "Request rate limit reached" }, GOTRUE_HEADERS);
+      },
+      "GET /auth/v1/user": () => json(200, USER, GOTRUE_HEADERS),
+      "GET /rest/v1/ingredients": (headers) =>
+        json(200, headers.get("Authorization") === `Bearer ${FRESH_ACCESS_TOKEN}` ? [ROW] : []),
+    };
+  }
+
+  it("(a) session lost after the user was resolved: no query goes out, an error, one [auth] line", async () => {
+    vi.stubGlobal("fetch", fakeFetch(sessionLostRoutes()));
+
+    const auth = await authenticateRequest(
+      { url: SUPABASE_URL, key: SUPABASE_KEY },
+      { headers: requestHeaders(), pathname: PATH },
+      cookieRecorder(),
+    );
+    if (!auth.supabase) throw new Error("expected a client: the configuration is complete");
+    // Two queries of one request: the [auth] line is logged once per request, each failed query keeps its [db] line.
+    const first = await listIngredients(auth.supabase);
+    const second = await listIngredients(auth.supabase);
+    await settle();
+
+    expect.soft(auth.user?.id).toBe(USER_ID);
+    expect.soft(first).toEqual({ data: null, error: "Nie udało się wykonać operacji na bazie danych." });
+    expect.soft(second).toEqual({ data: null, error: "Nie udało się wykonać operacji na bazie danych." });
+    expect.soft(requests.filter(({ key }) => key.startsWith("GET /rest/v1/"))).toEqual([]);
+    expect.soft(ourLines("error")).toEqual([AUTH_LINE, DB_LINE, DB_LINE]);
+    expect.soft(ourLines("warn")).toEqual([]);
+  });
+
+  it("(b) anonymous request: the query goes out with the key, no [auth] line", async () => {
+    vi.stubGlobal("fetch", fakeFetch({ "GET /rest/v1/ingredients": () => json(200, []) }));
+
+    const auth = await authenticateRequest(
+      { url: SUPABASE_URL, key: SUPABASE_KEY },
+      { headers: new Headers({ Cookie: "theme=light" }), pathname: PATH },
+      cookieRecorder(),
+    );
+    if (!auth.supabase) throw new Error("expected a client: the configuration is complete");
+    const list = await listIngredients(auth.supabase);
+    await settle();
+
+    expect.soft(auth.user).toBeNull();
+    expect.soft(list).toEqual({ data: [], error: null });
+    expect.soft(requests).toEqual([{ key: "GET /rest/v1/ingredients", authorization: `Bearer ${SUPABASE_KEY}` }]);
+    expect.soft(ourLines("error")).toEqual([]);
+    expect.soft(ourLines("warn")).toEqual([]);
+  });
+
+  it("(c) valid session: the query goes out with the session's token, no [auth] line", async () => {
+    vi.stubGlobal("fetch", fakeFetch(l3Routes()));
+
+    const auth = await authenticateRequest(
+      { url: SUPABASE_URL, key: SUPABASE_KEY },
+      { headers: requestHeaders(validSession()), pathname: PATH },
+      cookieRecorder(),
+    );
+    if (!auth.supabase) throw new Error("expected a client: the configuration is complete");
+    const list = await listIngredients(auth.supabase);
+    await settle();
+
+    expect.soft(auth.user?.id).toBe(USER_ID);
+    expect.soft(list).toEqual({ data: [ROW], error: null });
+    expect.soft(requests).toEqual([
+      { key: "GET /auth/v1/user", authorization: `Bearer ${FRESH_ACCESS_TOKEN}` },
+      { key: "GET /rest/v1/ingredients", authorization: `Bearer ${FRESH_ACCESS_TOKEN}` },
+    ]);
+    expect.soft(ourLines("error")).toEqual([]);
+    expect.soft(ourLines("warn")).toEqual([]);
+  });
+
+  it("(d) sb_publishable_ key without Authorization on a signed-in request: blocked too", async () => {
+    vi.stubGlobal("fetch", fakeFetch(l3Routes()));
+
+    const auth = await authenticateRequest(
+      { url: SUPABASE_URL, key: SUPABASE_KEY },
+      { headers: requestHeaders(validSession()), pathname: PATH },
+      cookieRecorder(),
+    );
+    if (!auth.supabase) throw new Error("expected a client: the configuration is complete");
+    // The transport supabase-js got as global.fetch (createServerClient passes it on; `settings` is protected).
+    const transport = (auth.supabase as unknown as { settings: { global: { fetch: typeof fetch } } }).settings.global
+      .fetch;
+    // A key-only PostgREST call the way fetchWithAuth sends it with omitApiKeyAsBearer: the key in apikey only.
+    const response = await transport(`${SUPABASE_URL}/rest/v1/ingredients?select=id,name`, {
+      method: "GET",
+      headers: new Headers({ apikey: SUPABASE_KEY }),
+    });
+    await settle();
+
+    expect.soft(auth.user?.id).toBe(USER_ID);
+    expect.soft(response.status).toBe(401);
+    expect.soft(response.headers.get("content-type")).toBe("application/json");
+    expect.soft(await response.json()).toEqual(SESSION_LOST);
+    expect.soft(requests).toEqual([{ key: "GET /auth/v1/user", authorization: `Bearer ${FRESH_ACCESS_TOKEN}` }]);
+    expect.soft(ourLines("error")).toEqual([AUTH_LINE]);
+    expect.soft(ourLines("warn")).toEqual([]);
   });
 });

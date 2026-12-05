@@ -335,32 +335,32 @@ Brak zmian w bazie. Deploy samego Workera; ciasteczka użytkowników bez zmian f
 
 #### Automated
 
-- [x] 1.1 Nowy test `tests/unit/request-client.test.ts` pada na asercjach przy wersji z drugim klientem (wynik zapisany w opisie commita)
-- [x] 1.2 Ten sam test przechodzi po zwróceniu jednego klienta: `npm run test:unit`
-- [x] 1.3 `npm run lint` i `npm run lint:db-access` przechodzą
-- [x] 1.4 `npm test` przechodzi (services + migrations)
-- [x] 1.5 `npm run test:http` przechodzi, w tym nowy przypadek z wygasłą sesją
-- [x] 1.6 `BASE_URL=http://localhost:4321 npm run smoke` przechodzi
-- [x] 1.7 `npm run build` przechodzi (przy zatrzymanym dev)
+- [x] 1.1 Nowy test `tests/unit/request-client.test.ts` pada na asercjach przy wersji z drugim klientem (wynik zapisany w opisie commita) — f3ac3fb
+- [x] 1.2 Ten sam test przechodzi po zwróceniu jednego klienta: `npm run test:unit` — f3ac3fb
+- [x] 1.3 `npm run lint` i `npm run lint:db-access` przechodzą — f3ac3fb
+- [x] 1.4 `npm test` przechodzi (services + migrations) — f3ac3fb
+- [x] 1.5 `npm run test:http` przechodzi, w tym nowy przypadek z wygasłą sesją — f3ac3fb
+- [x] 1.6 `BASE_URL=http://localhost:4321 npm run smoke` przechodzi — f3ac3fb
+- [x] 1.7 `npm run build` przechodzi (przy zatrzymanym dev) — f3ac3fb
 
 #### Manual
 
-- [x] 1.8 W `npm run dev`, zalogowany: lista, wyszukiwanie, dodanie, edycja, oznaczenie najlepszego, usunięcie, wylogowanie, logowanie i rejestracja działają jak przed zmianą
-- [x] 1.9 Przy normalnej pracy konsola dev nie pokazuje nowych linii `[auth]`/`[db]`
+- [x] 1.8 W `npm run dev`, zalogowany: lista, wyszukiwanie, dodanie, edycja, oznaczenie najlepszego, usunięcie, wylogowanie, logowanie i rejestracja działają jak przed zmianą — f3ac3fb
+- [x] 1.9 Przy normalnej pracy konsola dev nie pokazuje nowych linii `[auth]`/`[db]` — f3ac3fb
 
 ### Phase 2: Guard i wykrywanie
 
 #### Automated
 
-- [ ] 2.1 Nowe przypadki w `tests/scripts/db-access.test.ts` przechodzą, a `npm run lint:db-access` przechodzi na repo: `npm test`
-- [ ] 2.2 Testy blokady (a)–(d) przechodzą: `npm run test:unit`
-- [ ] 2.3 `npm run lint` przechodzi
-- [ ] 2.4 `npm run test:http` i smoke przechodzą bez zmian
+- [x] 2.1 Nowe przypadki w `tests/scripts/db-access.test.ts` przechodzą, a `npm run lint:db-access` przechodzi na repo: `npm test`
+- [x] 2.2 Testy blokady (a)–(d) przechodzą: `npm run test:unit`
+- [x] 2.3 `npm run lint` przechodzi
+- [x] 2.4 `npm run test:http` i smoke przechodzą bez zmian
 
 #### Manual
 
-- [ ] 2.5 Tymczasowe `await Astro.locals.supabase?.auth.signOut({ scope: "local" })` na początku frontmattera `index.astro` (cofnięte po sprawdzeniu): zalogowany widzi alert z ogólnym błędem i status 503, a nie „Nie masz jeszcze żadnych składników”; w konsoli dev jedna linia `[auth] getSession broken invariant: query without session path=/ingredients` i linie `[db] … code=session_lost`
-- [ ] 2.6 Tymczasowy import `@/lib/supabase` w jednej stronie: `npm run lint:db-access` pada z komunikatem o `locals.supabase` (cofnięte)
+- [x] 2.5 Tymczasowe `await Astro.locals.supabase?.auth.signOut({ scope: "local" })` na początku frontmattera `index.astro` (cofnięte po sprawdzeniu): zalogowany widzi alert z ogólnym błędem i status 503, a nie „Nie masz jeszcze żadnych składników”; w konsoli dev jedna linia `[auth] getSession broken invariant: query without session path=/ingredients` i linie `[db] … code=session_lost`
+- [x] 2.6 Tymczasowy import `@/lib/supabase` w jednej stronie: `npm run lint:db-access` pada z komunikatem o `locals.supabase` (cofnięte)
 
 ### Phase 3: Dokumentacja
 

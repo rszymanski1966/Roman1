@@ -1,7 +1,9 @@
 // The guard protects the assumption behind risk #2: the app talks to the database only as the signed-in user,
 // so RLS applies. Oracle: the plan's three rules (no service-role or secret key names in src/**, Supabase clients
-// created only in src/lib/supabase.ts, no `security definer` in migrations). Expectations are literal findings,
-// never a copy of the scripts' regular expressions; the reported line is part of each expectation.
+// created only in src/lib/supabase.ts, no `security definer` in migrations), plus rule (d) from
+// context/changes/observability-single-client/plan.md (values from src/lib/supabase.ts imported only by
+// src/middleware.ts). Expectations are literal findings, never a copy of the scripts' regular expressions; the
+// reported line is part of each expectation.
 import { describe, expect, it } from "vitest";
 import { ALLOWED, scanMigration, scanSource } from "../../scripts/db-access.mjs";
 
@@ -70,7 +72,6 @@ describe("scanSource", () => {
     ["a type-only import", FILE, 'import type { SupabaseClient } from "@supabase/supabase-js";'],
     ["an inline type specifier", FILE, 'import { type SupabaseClient } from "@supabase/supabase-js";'],
     ["a type expression on the module", "src/env.d.ts", 'user: import("@supabase/supabase-js").User | null;'],
-    ["the app's own client helper", "src/pages/api/example.ts", 'import { createClient } from "@/lib/supabase";'],
     ["the word secret in plain text", FILE, "// Keep the secret recipe secret; Secret_Key is not a key name."],
     [
       "createServerClient in src/lib/supabase.ts",
@@ -85,6 +86,61 @@ describe("scanSource", () => {
     expect(scanSource("src/lib/supabase.ts", "const key = SUPABASE_SECRET_KEY;")).toEqual([
       { file: "src/lib/supabase.ts", line: 1, rule: "secret-key", match: "SECRET_KEY" },
     ]);
+  });
+
+  // Rule (d), context/changes/observability-single-client/plan.md Phase 2 change 1: only src/middleware.ts imports
+  // values from src/lib/supabase.ts; pages and endpoints take the request's client from locals.supabase.
+  describe("rule (d): values from src/lib/supabase.ts", () => {
+    it.each([
+      [
+        "the app's client helper in an endpoint",
+        "src/pages/api/example.ts",
+        'import { createClient } from "@/lib/supabase";',
+        1,
+        "createClient from @/lib/supabase",
+      ],
+      [
+        "the request client in a page's frontmatter",
+        "src/pages/x.astro",
+        '---\nimport Layout from "@/layouts/Layout.astro";\nimport { authenticateRequest } from "@/lib/supabase";\n---\n<Layout />',
+        3,
+        "authenticateRequest from @/lib/supabase",
+      ],
+      [
+        "a relative path to the module",
+        "src/pages/api/example.ts",
+        'import { authenticateRequest } from "../../lib/supabase";',
+        1,
+        "authenticateRequest from ../../lib/supabase",
+      ],
+      [
+        "a multi-line import mixing a type and a value, on the value's line",
+        FILE,
+        'import {\n  type RequestAuth,\n  authenticateRequest,\n} from "../supabase";',
+        3,
+        "authenticateRequest from ../supabase",
+      ],
+      [
+        "a re-export",
+        FILE,
+        'export { authenticateRequest as authenticate } from "@/lib/supabase";',
+        1,
+        "authenticateRequest from @/lib/supabase",
+      ],
+      ["a namespace import", FILE, 'import * as clients from "@/lib/supabase";', 1, "* from @/lib/supabase"],
+    ])("catches %s", (_case, file, text, line, match) => {
+      expect(scanSource(file, text)).toEqual([{ file, line, rule: "request-client-import", match }]);
+    });
+
+    it.each([
+      ["the middleware", "src/middleware.ts", 'import { authenticateRequest } from "@/lib/supabase";'],
+      ["a type-only import", "src/pages/api/example.ts", 'import type { RequestAuth } from "@/lib/supabase";'],
+      ["inline type specifiers", FILE, 'import { type CookieWriter, type RequestAuth } from "../supabase";'],
+      ["a type expression on the module", "src/env.d.ts", 'auth: import("@/lib/supabase").RequestAuth;'],
+      ["another module with a similar name", FILE, 'import { helper } from "@/lib/supabase-helpers";'],
+    ])("allows %s", (_case, file, text) => {
+      expect(scanSource(file, text)).toEqual([]);
+    });
   });
 });
 
