@@ -1,5 +1,5 @@
-// Log contract for a Supabase client that src/lib/supabase.ts createClient cannot create because SUPABASE_URL or
-// SUPABASE_KEY is missing (src/lib/log.ts logMissingSupabaseConfig).
+// Log contract for a Supabase client that src/lib/supabase.ts authenticateRequest cannot create because SUPABASE_URL
+// or SUPABASE_KEY is missing (src/lib/log.ts logMissingSupabaseConfig).
 // Risk: a deploy without the Workers secrets gets a null client on every request, so every user is anonymous,
 // protected pages bounce to sign-in and Workers Logs shows only 302s and 200s, no line at all (audit
 // context/audits/observability/2026-11-26_auth-writes-lookup.md P1 :118, root cause 4 :69, fix order §6 item 4 :129).
@@ -8,7 +8,8 @@
 // Expected values are literals, never built by the code under test.
 // Once per isolate = once per module instance: every test takes a fresh instance of @/lib/log through
 // vi.resetModules() and a dynamic import, the way a new Workers isolate evaluates the module anew.
-// The wiring in createClient has no unit test (Vitest does not resolve astro:env); the plan checks it by hand.
+// The wiring in authenticateRequest is tested in tests/unit/request-client.test.ts ("no configuration"); reading
+// astro:env/server in src/middleware.ts has no unit test (Vitest does not resolve astro:env) and is checked by hand.
 // Stack-free: nothing here imports tests/harness/.
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 

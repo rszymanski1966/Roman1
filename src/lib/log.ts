@@ -4,18 +4,19 @@
 // probably does not expand a nested `cause`, which only carries the same fields as an object.
 // Prefixes: "[db]" for database calls in the services, "[auth]" for GoTrue calls (src/lib/auth.ts decides which
 // GoTrue errors reach these functions), "[form]" for a POST body that is not form data or a hidden field the endpoint
-// rejects (the list view, is_best), "[config]" for a Supabase client createClient could not create because a secret
-// is missing (logMissingSupabaseConfig, once per isolate), "[route]" for an exception thrown in a route or in the
-// middleware (logRouteError, through src/lib/route-errors.ts).
+// rejects (the list view, is_best), "[config]" for a Supabase client authenticateRequest could not create because a
+// secret is missing (logMissingSupabaseConfig, once per isolate), "[route]" for an exception thrown in a route or in
+// the middleware (logRouteError, through src/lib/route-errors.ts).
 // Levels: unexpected database errors (logDbError) and broken invariants (logInvariant) are console.error; expected
 // outcomes such as "not found" (logExpected) are console.warn; duplicates (23505) log nothing. GoTrue outages and
 // failed sign-outs (logAuthError) are console.error, and so is a GoTrue response the code assumes cannot happen
-// (logAuthInvariant, e.g. a sign-up with neither a user nor a session); rate limits, dead sessions and
-// sign-in/sign-up codes outside the message table (logAuthExpected) are console.warn. A body that is not form data
-// (logBadForm) and rejected form fields (logInvalidFields, the field names only) are console.warn; a body server code
-// read before readForm (logBodyAlreadyRead) is console.error. Missing Supabase secrets (logMissingSupabaseConfig) are
-// console.error, once per isolate: a module-level flag, so every new Workers isolate logs the line again, then stays
-// quiet. An exception thrown in a route (logRouteError) is console.error.
+// (logAuthInvariant, e.g. a sign-up with neither a user nor a session, a query without the session on a signed-in
+// request); rate limits, dead sessions and sign-in/sign-up codes outside the message table (logAuthExpected) are
+// console.warn. A body that is not form data (logBadForm) and rejected form fields (logInvalidFields, the field names
+// only) are console.warn; a body server code read before readForm (logBodyAlreadyRead) is console.error. Missing
+// Supabase secrets (logMissingSupabaseConfig) are console.error, once per isolate: a module-level flag, so every new
+// Workers isolate logs the line again, then stays quiet. An exception thrown in a route (logRouteError) is
+// console.error.
 // Never log user data: PostgREST `details` (it quotes the failing row or key), names, notes, search text, e-mails,
 // passwords, tokens, the GoTrue `message` of a 4xx (it can quote the e-mail), query strings.
 /* eslint-disable no-console -- console is the app's only log sink (Workers Logs); see the comment above. */
@@ -68,11 +69,11 @@ export function logInvariant(op: string, reason: string, ids: LogIds = {}): void
 }
 
 // Set by the first logMissingSupabaseConfig line. The module is evaluated once per Workers isolate, so the line
-// shows up once per isolate, not on every request (the middleware calls createClient on each one).
+// shows up once per isolate, not on every request (the middleware calls authenticateRequest on each one).
 let missingSupabaseConfigLogged = false;
 
 /**
- * One error line, once per isolate, for a Supabase client createClient did not create:
+ * One error line, once per isolate, for a Supabase client authenticateRequest did not create:
  * `[config] Supabase client not created: missing <name>[, <name>]`. `missing` holds the names of the missing
  * variables (SUPABASE_URL, SUPABASE_KEY), never their values.
  */
@@ -109,8 +110,11 @@ export function logExpected(op: string, outcome: ExpectedOutcome, ids: LogIds = 
   console.warn(`[db] ${op}: ${outcome}${idsText(ids)}`);
 }
 
-/** The GoTrue call a line is about: the middleware's user lookup and the three auth endpoints. */
-export type AuthStep = "getUser" | "signIn" | "signUp" | "signOut";
+/**
+ * The GoTrue call a line is about: the middleware's user lookup, the three auth endpoints, and the session a query of
+ * a signed-in request is sent with (getSession; src/lib/supabase.ts blocks a query without it).
+ */
+export type AuthStep = "getUser" | "getSession" | "signIn" | "signUp" | "signOut";
 
 /** An expected GoTrue outcome that is still worth a trace (src/lib/auth.ts classifyAuthError). */
 export type AuthExpectedOutcome = "rate_limited" | "session_dead" | "rejected_unknown";
@@ -141,9 +145,10 @@ export function logAuthError(
 }
 
 /**
- * One error line for a GoTrue response the code assumes cannot happen, without an AuthError (e.g. a sign-up that
- * returned neither a user nor a session): `[auth] <step> broken invariant: <reason> path=…`. `reason` is a fixed
- * text from the code, never data; `path` is the endpoint's fixed route.
+ * One error line for a GoTrue state the code assumes cannot happen, without an AuthError (e.g. a sign-up that
+ * returned neither a user nor a session, a query without the session on a signed-in request):
+ * `[auth] <step> broken invariant: <reason> path=…`. `reason` is a fixed text from the code, never data; `path` is
+ * the endpoint's fixed route or the request's pathname, never a query string.
  */
 export function logAuthInvariant(step: AuthStep, reason: string, path: string): void {
   console.error(new Error(`[auth] ${step} broken invariant: ${reason} path=${path}`));

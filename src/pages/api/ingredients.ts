@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { createClient } from "@/lib/supabase";
 import {
   type AddErrorField,
   ERROR_FIELD_PARAM,
@@ -53,7 +52,7 @@ function errorRedirect(message: string, values?: FormValues, errorField?: AddErr
 }
 
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(errorRedirect("Baza danych nie jest skonfigurowana."));
   }

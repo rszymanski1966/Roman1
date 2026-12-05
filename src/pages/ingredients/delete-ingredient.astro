@@ -6,7 +6,6 @@ import Alert from "@/components/ui/Alert.astro";
 import Card from "@/components/ui/Card.astro";
 import { type ListView, parseListView } from "@/lib/list-view";
 import { markLoadFailure } from "@/lib/load-status";
-import { createClient } from "@/lib/supabase";
 import {
   getIngredient,
   isUuid,
@@ -30,7 +29,7 @@ let ingredient: IngredientListItem | null = null;
 let groups: SubstituteGroup[] = [];
 let loadError: string | null = null;
 
-const supabase = createClient(Astro.request.headers, Astro.cookies);
+const supabase = Astro.locals.supabase;
 if (!supabase) {
   loadError = "Baza danych nie jest skonfigurowana.";
 } else if (isUuid(ingredientParam)) {

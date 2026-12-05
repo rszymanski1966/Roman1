@@ -11,7 +11,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { focusRing } from "@/components/ui/focus";
 import { resolveCategory, resolveMatchMode, resolveSearchView } from "@/lib/search-view";
 import { markLoadFailure } from "@/lib/load-status";
-import { createClient } from "@/lib/supabase";
 import {
   MATCH_MODE_COOKIE,
   listCategories,
@@ -72,7 +71,7 @@ let substitutesError: string | null = null;
 // Whether the ingredient view links back to the search results (see resolveSearchView).
 let backToResults = false;
 
-const supabase = createClient(Astro.request.headers, Astro.cookies);
+const supabase = Astro.locals.supabase;
 if (!supabase) {
   loadError = "Baza danych nie jest skonfigurowana.";
 } else {

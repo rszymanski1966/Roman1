@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { createClient } from "@/lib/supabase";
 import { readForm } from "@/lib/form-body";
 import { type ListView, listRedirect, readListView, searchRedirect, setListViewParams } from "@/lib/list-view";
 import { MATCH_MODE_COOKIE, deleteIngredient, hasSearchHits, isUuid, parseMatchMode } from "@/lib/services/substitutes";
@@ -28,7 +27,7 @@ function formRedirect(ingredientId: string, view: ListView, message: string): st
  * search it was opened from: the ingredient view no longer exists.
  */
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(listRedirect(null, { error: "Baza danych nie jest skonfigurowana." }));
   }

@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { createClient } from "@/lib/supabase";
 import { readForm } from "@/lib/form-body";
 import { type ListView, listRedirect, readListView, setListViewParams } from "@/lib/list-view";
 import { deleteSubstitute, isUuid } from "@/lib/services/substitutes";
@@ -25,7 +24,7 @@ function formRedirect(substituteId: string, view: ListView, message: string): st
 
 /** Deletes a substitute after the confirmation page, then returns to the list view it was opened from. */
 export const POST: APIRoute = async (context) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const supabase = context.locals.supabase;
   if (!supabase) {
     return context.redirect(listRedirect(null, { error: "Baza danych nie jest skonfigurowana." }));
   }

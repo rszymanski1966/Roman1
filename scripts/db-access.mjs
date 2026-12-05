@@ -1,13 +1,16 @@
 // DB access guard: fails when the app could stop acting only as the signed-in user, i.e. when it could reach
 // past RLS. Rules: (a) no service-role or secret key names in src/**; (b) Supabase clients are created only in
-// src/lib/supabase.ts (type-only imports are fine anywhere); (c) no `security definer` in migrations.
+// src/lib/supabase.ts (type-only imports are fine anywhere); (c) no `security definer` in migrations; (d) only
+// src/middleware.ts imports values from src/lib/supabase.ts (`@/lib/supabase` or a relative path): pages and
+// endpoints take the request's client from `locals.supabase`, so no second client comes back
+// (context/changes/observability-single-client/plan.md, Phase 2). Type-only imports are fine anywhere.
 // Zero dependencies on purpose, like scripts/ui-literals.mjs. Run: node scripts/db-access.mjs
 // The scan functions are exported for tests/scripts/db-access.test.ts; the CLI runs only when executed directly.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/** @typedef {"secret-key" | "client-import" | "security-definer"} Rule */
+/** @typedef {"secret-key" | "client-import" | "security-definer" | "request-client-import"} Rule */
 /** @typedef {{ file: string, line: number, rule: Rule, match: string }} Finding */
 
 // Migrations exempt from rule (c), as repo-relative paths. Every entry needs a comment above it saying why the
@@ -17,6 +20,12 @@ export const ALLOWED = [];
 
 // The only file allowed to create a Supabase client.
 const CLIENT_FILE = "src/lib/supabase.ts";
+
+// The only file allowed to import values from CLIENT_FILE (rule d): it puts the client into locals.supabase.
+const REQUEST_CLIENT_CALLER = "src/middleware.ts";
+
+// CLIENT_FILE as an import resolves to it: without an extension, or with one TypeScript accepts for it.
+const CLIENT_MODULES = new Set(["src/lib/supabase", "src/lib/supabase.ts", "src/lib/supabase.js"]);
 
 // Case-sensitive on purpose: the word "secret" in plain text is not a hit; SERVICE_ROLE_KEY is (via SERVICE_ROLE).
 const SECRET_PATTERN = /service_role|SERVICE_ROLE|SECRET_KEY|sb_secret_/g;
@@ -37,6 +46,11 @@ const NAMED_PATTERN =
 const NAMESPACE_PATTERN =
   /\b(?:import\s+\*\s+as\s+[\w$]+|export\s+\*(?:\s+as\s+[\w$]+)?)\s+from\s*(["'])(@supabase\/(?:supabase-js|ssr))\1/g;
 
+// Any static `import … from` / `export … from`, also across lines (rule d). Group 1: statement-level `type`;
+// group 2: the clause (`* as x`, `*`, a default name, a default name and braces, or braces); group 4: module.
+const IMPORT_PATTERN =
+  /\b(?:import|export)\s+(type\s+)?(\*(?:\s+as\s+[\w$]+)?|[\w$]+(?:\s*,\s*\{[^}]*\})?|\{[^}]*\})\s*from\s*(["'])([^"']+)\3/g;
+
 // Case-insensitive, any whitespace (including line breaks) between the words; SQL comments count too.
 const DEFINER_PATTERN = /\bsecurity\s+definer\b/gi;
 
@@ -47,8 +61,61 @@ function lineAt(text, offset) {
   return line;
 }
 
+// Whether a module specifier in `file` points to CLIENT_FILE: the `@/` alias (tsconfig paths, src/) or a path
+// relative to the importing file.
+function isClientModule(file, specifier) {
+  let target;
+  if (specifier.startsWith("@/")) target = `src/${specifier.slice(2)}`;
+  else if (specifier.startsWith("./") || specifier.startsWith("../")) {
+    target = path.posix.join(path.posix.dirname(file), specifier);
+  } else return false;
+  return CLIENT_MODULES.has(target);
+}
+
 /**
- * Rules (a) and (b) for one file under src/. Reports a forbidden import on the line of the offending specifier.
+ * Rule (d) for one file: every value the file imports or re-exports from CLIENT_FILE, on the line of its name.
+ * @param {string} file repo-relative path with forward slashes
+ * @param {string} text file contents
+ * @returns {Finding[]}
+ */
+function scanRequestClientImports(file, text) {
+  /** @type {Finding[]} */
+  const findings = [];
+  const finding = (offset, name, module) => ({
+    file,
+    line: lineAt(text, offset),
+    rule: /** @type {const} */ ("request-client-import"),
+    match: `${name} from ${module}`,
+  });
+  for (const match of text.matchAll(IMPORT_PATTERN)) {
+    if (match[1] || !isClientModule(file, match[4])) continue; // import type { ... }, or another module
+    const clause = match[2];
+    // The clause follows the keyword and its whitespace (group 1 is empty here).
+    const clauseStart = match.index + /^(?:import|export)\s+/.exec(match[0])[0].length;
+    // `* as x` or `*`: a way to every export.
+    if (clause.startsWith("*")) {
+      findings.push(finding(clauseStart, "*", match[4]));
+      continue;
+    }
+    // A default name, alone or before the braces, is a value.
+    const defaultName = /^([\w$]+)\s*(?:,|$)/.exec(clause);
+    if (defaultName) findings.push(finding(clauseStart, defaultName[1], match[4]));
+    const braces = clause.indexOf("{");
+    if (braces === -1) continue;
+    let position = clauseStart + braces + 1;
+    for (const part of clause.slice(braces + 1, clause.lastIndexOf("}")).split(",")) {
+      const specifier = /^\s*(type\s+)?([\w$]+)/.exec(part);
+      if (specifier && !specifier[1]) {
+        findings.push(finding(position + specifier[0].length - specifier[2].length, specifier[2], match[4]));
+      }
+      position += part.length + 1;
+    }
+  }
+  return findings;
+}
+
+/**
+ * Rules (a), (b) and (d) for one file under src/. Reports a forbidden import on the line of the offending specifier.
  * @param {string} file repo-relative path with forward slashes
  * @param {string} text file contents
  * @returns {Finding[]}
@@ -84,6 +151,7 @@ export function scanSource(file, text) {
     for (const match of text.matchAll(NAMESPACE_PATTERN)) {
       findings.push({ file, line: lineAt(text, match.index), rule: "client-import", match: `* from ${match[2]}` });
     }
+    if (file !== REQUEST_CLIENT_CALLER) findings.push(...scanRequestClientImports(file, text));
   }
 
   return findings.sort((a, b) => a.line - b.line);
@@ -135,6 +203,11 @@ function main() {
   if (findings.length) {
     console.log(
       `\n${findings.length} DB access violation(s) found; the app must act only as the signed-in user (see scripts/db-access.mjs)`,
+    );
+  }
+  if (findings.some(({ rule }) => rule === "request-client-import")) {
+    console.log(
+      "request-client-import: pages and endpoints take the request's client from locals.supabase (set by src/middleware.ts); only the middleware imports src/lib/supabase.ts",
     );
   }
   process.exit(findings.length ? 1 : 0);

@@ -218,3 +218,31 @@ describe("rendered states of /ingredients (S-03)", () => {
     expect(response.body).not.toContain(LIST_HEADING);
   });
 });
+
+// observability-single-client, Phase 1 (context/changes/observability-single-client/plan.md, change 5): the middleware
+// refreshes an expired access token with the request's one client and the page queries with that same client, against
+// the real GoTrue and Astro's cookies. A guard of the happy path, not a red test. The copy reuses renderSession's
+// sign-in: no new sign-in (a full run is close to the local limit of 30 per 5 minutes). Last in the file, because the
+// refresh rotates the refresh token renderSession still holds (its access token stays valid).
+describe("an expired access token (one client per request)", () => {
+  it("is refreshed once: the owner's ingredients, a new session cookie, and the next request still signed in", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const expired = renderSession.copy();
+    expired.setSessionExpiresAt(now - 3600);
+
+    const first = await expired.get("/ingredients");
+    expect(first.status).toBe(200);
+    expect(first.location).toBe("");
+    expect(first.body).toContain(names.cakes);
+    // The refreshed session goes back to the browser (whole or in chunks), not a deletion.
+    const sessionCookies = first.setCookies.filter((raw) => /^sb-[^=]+-auth-token(\.\d+)?=/.test(raw.trim()));
+    expect(sessionCookies.length).toBeGreaterThan(0);
+    expect(sessionCookies.some((raw) => /;\s*max-age=0(;|$)/i.test(raw))).toBe(false);
+    expect(expired.sessionExpiresAt()).toBeGreaterThan(now);
+
+    const second = await expired.get("/ingredients");
+    expect(second.status).toBe(200);
+    expect(second.location).toBe("");
+    expect(second.body).toContain(names.cakes);
+  });
+});
