@@ -1,7 +1,7 @@
 // The guard protects the assumption behind risk #2: the app talks to the database only as the signed-in user,
 // so RLS applies. Oracle: the plan's three rules (no service-role or secret key names in src/**, Supabase clients
 // created only in src/lib/supabase.ts, no `security definer` in migrations), plus rule (d) from
-// context/changes/observability-single-client/plan.md (values from src/lib/supabase.ts imported only by
+// context/archive/2026-12-05-observability-single-client/plan.md (values from src/lib/supabase.ts imported only by
 // src/middleware.ts). Expectations are literal findings, never a copy of the scripts' regular expressions; the
 // reported line is part of each expectation.
 import { describe, expect, it } from "vitest";
@@ -88,8 +88,8 @@ describe("scanSource", () => {
     ]);
   });
 
-  // Rule (d), context/changes/observability-single-client/plan.md Phase 2 change 1: only src/middleware.ts imports
-  // values from src/lib/supabase.ts; pages and endpoints take the request's client from locals.supabase.
+  // Rule (d), context/archive/2026-12-05-observability-single-client/plan.md Phase 2 change 1: only src/middleware.ts
+  // imports values from src/lib/supabase.ts; pages and endpoints take the request's client from locals.supabase.
   describe("rule (d): values from src/lib/supabase.ts", () => {
     it.each([
       [
