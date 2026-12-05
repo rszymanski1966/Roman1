@@ -1,7 +1,7 @@
 // The request's Supabase client. The middleware is the only caller: it passes SUPABASE_URL and SUPABASE_KEY from
-// astro:env/server and stores the result in `locals`, so pages and endpoints use the same client that resolved the
-// user (context/changes/observability-single-client/plan.md). No Astro imports, so the unit project can test it with
-// the real @supabase/ssr and supabase-js (tests/unit/request-client.test.ts).
+// astro:env/server and stores the result in `locals`, so pages and endpoints use the same client that resolved the user
+// (context/archive/2026-12-05-observability-single-client/plan.md). No Astro imports, so the unit project can test it
+// with the real @supabase/ssr and supabase-js (tests/unit/request-client.test.ts).
 import { type CookieOptions, createServerClient, parseCookieHeader } from "@supabase/ssr";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { authCookieName, readUser } from "@/lib/auth";

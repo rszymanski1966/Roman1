@@ -1,14 +1,15 @@
 // One Supabase client per request (src/lib/supabase.ts authenticateRequest, used by src/middleware.ts).
-// Risk (L3, context/changes/observability-single-client/frame.md): the middleware resolves the user with one client and
-// the page queries with a second one built from the request's old Cookie header. With an expired access token the
-// second client refreshes again with the refresh token the first one already used; when that second refresh fails
-// (429 here), supabase-js sends the publishable key instead of a session, RLS returns 0 rows, the signed-in user sees
-// an empty list with 200, and the failed refresh writes the session cookie with maxAge 0 (a silent sign-out next time).
-// Oracle: context/changes/observability-single-client/plan.md ("plan" below), Phase 1 change 2 (the stub and the
-// assertions); the single-client behaviour of @supabase/ssr (cookies.js:344-346, the storage reads its own write) and
-// auth-js (_removeSession on a non-retryable refresh error, GoTrueClient.js:4289-4309) from the plan's Key Discoveries.
-// Expected values are literals (user id, row, tokens, cookie name, the [config] line), never built by the code under
-// test.
+// Risk (L3, context/archive/2026-12-05-observability-single-client/frame.md): the middleware resolves the user with one
+// client and the page queries with a second one built from the request's old Cookie header. With an expired access
+// token the second client refreshes again with the refresh token the first one already used; when that second refresh
+// fails (429 here), supabase-js sends the publishable key instead of a session, RLS returns 0 rows, the signed-in user
+// sees an empty list with 200, and the failed refresh writes the session cookie with maxAge 0 (a silent sign-out next
+// time).
+// Oracle: context/archive/2026-12-05-observability-single-client/plan.md ("plan" below), Phase 1 change 2 (the stub and
+// the assertions); the single-client behaviour of @supabase/ssr (cookies.js:344-346, the storage reads its own write)
+// and auth-js (_removeSession on a non-retryable refresh error, GoTrueClient.js:4289-4309) from the plan's Key
+// Discoveries. Expected values are literals (user id, row, tokens, cookie name, the [config] line), never built by the
+// code under test.
 // Exception to test-plan §6.1 ("never a Supabase client"): this file runs the real @supabase/ssr createServerClient
 // and supabase-js; only the transport (global.fetch, through vi.stubGlobal) and the response cookies (a recorder) are
 // replaced, so auth-js refreshes and postgrest-js queries exactly as in production. The GoTrue and PostgREST shapes

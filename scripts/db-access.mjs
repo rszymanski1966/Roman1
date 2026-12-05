@@ -3,7 +3,7 @@
 // src/lib/supabase.ts (type-only imports are fine anywhere); (c) no `security definer` in migrations; (d) only
 // src/middleware.ts imports values from src/lib/supabase.ts (`@/lib/supabase` or a relative path): pages and
 // endpoints take the request's client from `locals.supabase`, so no second client comes back
-// (context/changes/observability-single-client/plan.md, Phase 2). Type-only imports are fine anywhere.
+// (context/archive/2026-12-05-observability-single-client/plan.md, Phase 2). Type-only imports are fine anywhere.
 // Zero dependencies on purpose, like scripts/ui-literals.mjs. Run: node scripts/db-access.mjs
 // The scan functions are exported for tests/scripts/db-access.test.ts; the CLI runs only when executed directly.
 

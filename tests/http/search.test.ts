@@ -219,11 +219,11 @@ describe("rendered states of /ingredients (S-03)", () => {
   });
 });
 
-// observability-single-client, Phase 1 (context/changes/observability-single-client/plan.md, change 5): the middleware
-// refreshes an expired access token with the request's one client and the page queries with that same client, against
-// the real GoTrue and Astro's cookies. A guard of the happy path, not a red test. The copy reuses renderSession's
-// sign-in: no new sign-in (a full run is close to the local limit of 30 per 5 minutes). Last in the file, because the
-// refresh rotates the refresh token renderSession still holds (its access token stays valid).
+// observability-single-client, Phase 1 (context/archive/2026-12-05-observability-single-client/plan.md, change 5): the
+// middleware refreshes an expired access token with the request's one client and the page queries with that same
+// client, against the real GoTrue and Astro's cookies. A guard of the happy path, not a red test. The copy reuses
+// renderSession's sign-in: no new sign-in (a full run is close to the local limit of 30 per 5 minutes). Last in the
+// file, because the refresh rotates the refresh token renderSession still holds (its access token stays valid).
 describe("an expired access token (one client per request)", () => {
   it("is refreshed once: the owner's ingredients, a new session cookie, and the next request still signed in", async () => {
     const now = Math.floor(Date.now() / 1000);
