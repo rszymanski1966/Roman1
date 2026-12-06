@@ -1,7 +1,8 @@
-// Integration over HTTP (PRD FR-007, plan decision "confirmation in the UI"): from the list the only way to delete
-// an ingredient leads through the confirmation page, and that page shows the full reach of the delete. The server
-// does not enforce the confirmation (a direct POST still deletes); this test documents the UI path. Oracle for the
-// reach: the ingredient's substitute rows in every category, read with the admin key, never the page's own source.
+// Integration over HTTP (PRD FR-007, test-plan risk #1, plan decision "confirmation in the UI"): from the list the
+// only way to delete an ingredient leads through the confirmation page, and that page shows the full reach of the
+// delete. The server does not enforce the confirmation (a direct POST still deletes); this test documents the UI
+// path. Oracle for the reach: the ingredient's substitute rows in every category, read with the admin key, never the
+// page's own source.
 import { beforeAll, describe, expect, it } from "vitest";
 import { addSubstitute } from "@/lib/services/substitutes";
 import { adminClient, createTestUser, runId, type TestUser } from "../harness/accounts.ts";
